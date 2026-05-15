@@ -1,11 +1,24 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAppContext } from '@/context/AppContext';
-import { Download, Code, FileText, Map, Sparkles, Database } from 'lucide-react';
+import { Download, Code, FileText, Map, Sparkles, Database, ChevronRight, ChevronLeft, Loader2 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
+import { routeAITask } from '@/ai/aiRouter';
 
 export default function ExportLearn() {
   const { state } = useAppContext();
   const [downloading, setDownloading] = useState(false);
+  
+  // Phase 4 State
+  const [codeStyle, setCodeStyle] = useState<'clean'|'tutorial'|'production'>('clean');
+  
+  const [roadmap, setRoadmap] = useState<string>('');
+  const [isGeneratingRoadmap, setIsGeneratingRoadmap] = useState(false);
+  
+  const [flashcards, setFlashcards] = useState<{q: string, a: string}[]>([]);
+  const [isGeneratingCards, setIsGeneratingCards] = useState(false);
+  const [currentCardIdx, setCurrentCardIdx] = useState(0);
+  const [isFlipped, setIsFlipped] = useState(false);
+  const [showCards, setShowCards] = useState(false);
 
   const generatePDF = () => {
     setDownloading(true);
@@ -67,46 +80,71 @@ export default function ExportLearn() {
     }
   };
 
-  const generateCode = () => {
+  const generateCode = async () => {
+    setDownloading(true);
     const targetCol = state.problem.targetColumn || 'target';
-    const code = `
-# DataMind AI - Auto-Generated Scikit-Learn Pipeline
-# Task: ${state.problem.taskType}
-# Target: ${targetCol}
-
-import pandas as pd
-from sklearn.model_selection import train_test_split
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import accuracy_score
-
-# 1. Load Data
-# df = pd.read_csv("your_data.csv")
-
-# 2. Preprocess
-df = df.dropna()
-X = df.drop('${targetCol}', axis=1)
-X = pd.get_dummies(X) # Simple categorical encoding
-y = df['${targetCol}']
-
-# 3. Train/Test Split
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
-
-# 4. Train Winning Model (Random Forest)
-model = RandomForestClassifier(n_estimators=50)
-model.fit(X_train, y_train)
-
-# 5. Evaluate
-preds = model.predict(X_test)
-print(f"Accuracy: {accuracy_score(y_test, preds):.4f}")
-    `;
+    let code = '';
+    
+    try {
+      const prompt = `
+        Write Python scikit-learn code for the following task:
+        Task: ${state.problem.taskType}
+        Target Column: ${targetCol}
+        Winning Model: ${state.battleArena.winner?.name || 'Random Forest'}
+        Style: ${codeStyle} 
+        (If clean: minimal comments. If tutorial: lots of step-by-step explanations. If production: use functions, logging, and try/except blocks).
+        Return ONLY valid python code without markdown ticks.
+      `;
+      const res = await routeAITask('report_generation', prompt);
+      code = res.replace(/```python/g, '').replace(/```/g, '').trim();
+    } catch (e) {
+      code = `# Failed to generate dynamic code due to API error.\n# Fallback provided:\nimport pandas as pd\n# ... (fallback code)`;
+    } finally {
+      setDownloading(false);
+    }
     
     const blob = new Blob([code], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = "datamind_pipeline.py";
+    a.download = `datamind_pipeline_${codeStyle}.py`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  useEffect(() => {
+    if (state.battleArena.winner && !roadmap) {
+      generateLearningAssets();
+    }
+  }, [state.battleArena.winner]);
+
+  const generateLearningAssets = async () => {
+    setIsGeneratingRoadmap(true);
+    setIsGeneratingCards(true);
+    
+    try {
+      const rmPrompt = `
+        Generate a 3-week personalized learning roadmap for a ${state.user.expertiseLevel} in the ${state.problem.domain || 'general'} domain.
+        The user just used ${state.battleArena.winner?.name} for ${state.problem.taskType}.
+        Provide exactly 3 bullet points, one for each week. Do not use markdown backticks.
+      `;
+      const rm = await routeAITask('report_generation', rmPrompt);
+      setRoadmap(rm);
+      
+      const fcPrompt = `
+        Generate 5 concept flashcards based on ${state.battleArena.winner?.name} and ${state.problem.taskType}.
+        Format EXACTLY as a JSON array of objects: [{"q": "question", "a": "answer"}]. Do not use markdown.
+      `;
+      const fcRes = await routeAITask('report_generation', fcPrompt);
+      const cleanFc = fcRes.replace(/```json/g, '').replace(/```/g, '').trim();
+      setFlashcards(JSON.parse(cleanFc));
+    } catch (e) {
+      setRoadmap("Week 1: Understand your model.\nWeek 2: Learn hyperparameter tuning.\nWeek 3: Explore advanced architectures.");
+      setFlashcards([{q: "What is Machine Learning?", a: "A way for systems to learn from data."}]);
+    } finally {
+      setIsGeneratingRoadmap(false);
+      setIsGeneratingCards(false);
+    }
   };
 
   return (
@@ -138,17 +176,29 @@ print(f"Accuracy: {accuracy_score(y_test, preds):.4f}")
             <Download className="w-5 h-5 text-gray-500 group-hover:text-primary transition-colors" />
           </button>
 
+          <div className="flex items-center gap-2 mb-2">
+            <select 
+              value={codeStyle} 
+              onChange={(e) => setCodeStyle(e.target.value as any)}
+              className="bg-secondary border border-border rounded-lg p-2 text-sm text-foreground focus:outline-none"
+            >
+              <option value="clean">Clean Style</option>
+              <option value="tutorial">Tutorial Style</option>
+              <option value="production">Production Style</option>
+            </select>
+          </div>
           <button 
             onClick={generateCode}
+            disabled={downloading}
             className="w-full flex items-center justify-between p-4 bg-secondary/50 hover:bg-secondary border border-border hover:border-primary/50 rounded-xl transition-all group"
           >
             <div className="flex items-center gap-4">
               <div className="p-2 bg-blue-500/10 text-blue-500 rounded-lg group-hover:bg-blue-500 group-hover:text-white transition-colors">
-                <Code className="w-6 h-6" />
+                {downloading ? <Loader2 className="w-6 h-6 animate-spin" /> : <Code className="w-6 h-6" />}
               </div>
               <div className="text-left">
                 <div className="font-semibold text-foreground">Python Pipeline Code</div>
-                <div className="text-xs text-gray-400">Ready-to-run scikit-learn script</div>
+                <div className="text-xs text-gray-400">Dynamic script in {codeStyle} style</div>
               </div>
             </div>
             <Download className="w-5 h-5 text-gray-500 group-hover:text-primary transition-colors" />
@@ -188,19 +238,69 @@ print(f"Accuracy: {accuracy_score(y_test, preds):.4f}")
             <h4 className="font-semibold text-accent flex items-center gap-2 mb-2">
               <Sparkles className="w-4 h-4" /> Next Steps for You
             </h4>
-            <p className="text-sm text-gray-300 leading-relaxed mb-4">
-              Since the winning model was a <strong>Tree-based algorithm</strong>, and your expertise is set to <strong>{state.user.expertiseLevel}</strong>, focus your learning here:
-            </p>
-            <ul className="text-sm text-gray-400 space-y-2">
-              <li className="flex gap-2"><span className="text-primary">•</span> <strong>Week 1:</strong> Understand Information Gain & Entropy in decision trees.</li>
-              <li className="flex gap-2"><span className="text-primary">•</span> <strong>Week 2:</strong> Explore how bagging reduces variance (Random Forest).</li>
-              <li className="flex gap-2"><span className="text-primary">•</span> <strong>Week 3:</strong> Transition to Boosting (XGBoost/LightGBM) for better performance.</li>
-            </ul>
+            {isGeneratingRoadmap ? (
+              <div className="flex items-center gap-2 text-gray-400 text-sm py-4">
+                <Loader2 className="w-4 h-4 animate-spin" /> Crafting your custom syllabus...
+              </div>
+            ) : (
+              <>
+                <p className="text-sm text-gray-300 leading-relaxed mb-4">
+                  Based on your use of <strong>{state.battleArena.winner?.name || 'Machine Learning'}</strong> and your <strong>{state.user.expertiseLevel}</strong> expertise:
+                </p>
+                <div className="text-sm text-gray-400 space-y-2 whitespace-pre-wrap">
+                  {roadmap}
+                </div>
+              </>
+            )}
           </div>
 
-          <button className="w-full py-3 bg-gradient-to-r from-secondary to-secondary border border-border hover:border-accent/50 text-foreground font-medium rounded-xl transition-all flex items-center justify-center gap-2 group">
-            Open Interactive Flashcards <ArrowRight className="w-4 h-4 text-gray-500 group-hover:text-accent transition-colors" />
-          </button>
+          {!showCards ? (
+            <button 
+              onClick={() => setShowCards(true)}
+              disabled={isGeneratingCards || flashcards.length === 0}
+              className="w-full py-3 bg-gradient-to-r from-secondary to-secondary border border-border hover:border-accent/50 text-foreground font-medium rounded-xl transition-all flex items-center justify-center gap-2 group disabled:opacity-50"
+            >
+              Open Interactive Flashcards <ArrowRight className="w-4 h-4 text-gray-500 group-hover:text-accent transition-colors" />
+            </button>
+          ) : (
+            <div className="flex flex-col gap-4">
+              <div 
+                onClick={() => setIsFlipped(!isFlipped)}
+                className="w-full h-40 relative perspective-1000 cursor-pointer group"
+              >
+                <div className={`w-full h-full duration-500 preserve-3d relative ${isFlipped ? 'rotate-y-180' : ''}`}>
+                  {/* Front */}
+                  <div className="absolute w-full h-full backface-hidden bg-gradient-to-br from-primary/20 to-accent/20 border border-primary/30 rounded-xl p-6 flex flex-col items-center justify-center text-center">
+                    <span className="absolute top-2 right-4 text-xs text-primary/50 font-bold">Q</span>
+                    <p className="text-foreground font-medium">{flashcards[currentCardIdx]?.q}</p>
+                    <p className="text-xs text-gray-500 absolute bottom-3">Click to flip</p>
+                  </div>
+                  {/* Back */}
+                  <div className="absolute w-full h-full backface-hidden rotate-y-180 bg-card border border-border rounded-xl p-6 flex items-center justify-center text-center">
+                    <span className="absolute top-2 right-4 text-xs text-gray-500 font-bold">A</span>
+                    <p className="text-gray-300 text-sm">{flashcards[currentCardIdx]?.a}</p>
+                  </div>
+                </div>
+              </div>
+              <div className="flex justify-between items-center px-2">
+                <button 
+                  onClick={() => { setCurrentCardIdx(prev => Math.max(0, prev - 1)); setIsFlipped(false); }}
+                  disabled={currentCardIdx === 0}
+                  className="p-2 bg-secondary rounded-lg disabled:opacity-50"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <span className="text-sm text-gray-400">{currentCardIdx + 1} / {flashcards.length}</span>
+                <button 
+                  onClick={() => { setCurrentCardIdx(prev => Math.min(flashcards.length - 1, prev + 1)); setIsFlipped(false); }}
+                  disabled={currentCardIdx === flashcards.length - 1}
+                  className="p-2 bg-secondary rounded-lg disabled:opacity-50"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

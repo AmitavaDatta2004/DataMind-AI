@@ -33,17 +33,18 @@ export default function ChatPanel() {
       const contextStr = `
         Task: ${state.problem.taskType}
         Target: ${state.problem.targetColumn}
+        Domain: ${state.problem.domain || 'general'}
         Winner: ${state.battleArena.winner?.name} (Score: ${state.battleArena.winner?.score})
         User Level: ${state.user.expertiseLevel}
         Previous Chat: ${JSON.stringify(messages.slice(-4))}
       `;
 
       const prompt = `
-        You are DataMind AI, a helpful data science co-pilot.
+        You are DataMind AI, a helpful data science co-pilot specializing in the ${state.problem.domain || 'general'} domain.
         Context: ${contextStr}
         User says: "${userMessage}"
         
-        Answer clearly and concisely, adapting your explanation to a ${state.user.expertiseLevel} level.
+        Answer clearly and concisely, adapting your explanation and terminology to a ${state.user.expertiseLevel} level in the ${state.problem.domain || 'general'} industry.
       `;
 
       const response = await routeAITask('chat_response', prompt);

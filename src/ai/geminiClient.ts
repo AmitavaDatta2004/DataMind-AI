@@ -1,8 +1,18 @@
 // src/ai/geminiClient.ts
 
-export const generateWithGemini = async (prompt: string, model: string = 'gemini-3-flash-preview'): Promise<string> => {
+export const generateWithGemini = async (prompt: string, model: string = 'gemini-3-flash-preview', imageBase64?: string): Promise<string> => {
   const apiKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY;
   if (!apiKey) throw new Error('Gemini API key is missing');
+
+  const parts: any[] = [{ text: prompt }];
+  if (imageBase64) {
+    parts.push({
+      inline_data: {
+        mime_type: imageBase64.split(';')[0].split(':')[1] || "image/jpeg",
+        data: imageBase64.split(',')[1]
+      }
+    });
+  }
 
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
@@ -10,7 +20,7 @@ export const generateWithGemini = async (prompt: string, model: string = 'gemini
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
+        contents: [{ parts }],
         generationConfig: {
           temperature: 0.2, // Low temperature for consistent analytical outputs
         }

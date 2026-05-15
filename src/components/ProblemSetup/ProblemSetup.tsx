@@ -8,6 +8,8 @@ export default function ProblemSetup() {
   const { state, dispatch } = useAppContext();
   const [description, setDescription] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [questions, setQuestions] = useState<string[]>([]);
+  const [answers, setAnswers] = useState<string[]>(['', '', '']);
 
   const handleAnalyze = async () => {
     if (!description) return;
@@ -23,22 +25,25 @@ export default function ProblemSetup() {
 
       const prompt = `
         You are a senior data scientist. Based on the dataset summary and user description, determine:
-        1. Task Type (regression, classification, clustering, time_series, anomaly_detection)
-        2. Target Column (if applicable, must match a column name)
-        3. Domain
-        4. Primary Metric
+        1. If the user's goal is ambiguous or lacks a clear target column, set "ambiguous" to true and provide exactly 3 clarifying questions in the "questions" array.
+        2. If clear, set "ambiguous" to false, and provide:
+           - taskType (regression, classification, clustering, time_series, anomaly_detection)
+           - targetColumn (must match a column name)
+           - domain
+           - metric
         
         User Description: "${description}"
         Dataset Summary: ${JSON.stringify(datasetSummary)}
         
-        Respond ONLY with a JSON object containing keys: taskType, targetColumn, domain, metric.
+        Respond ONLY with a JSON object. Example of clear: {"ambiguous": false, "taskType": "regression", "targetColumn": "price", "domain": "real_estate", "metric": "r2"}
+        Example of ambiguous: {"ambiguous": true, "questions": ["Are you trying to predict a specific column?", "Is time important?", "What is the primary business metric?"]}
       `;
 
       const aiResponse = await routeAITask('classification', prompt);
       
       // Attempt to parse JSON from response (handling potential markdown formatting)
       const jsonStr = aiResponse.replace(/```json/g, '').replace(/```/g, '').trim();
-      let parsed = {
+      let parsed: any = {
         taskType: 'classification',
         targetColumn: Object.keys(datasetSummary.types)[0],
         domain: 'general',
@@ -51,6 +56,13 @@ export default function ProblemSetup() {
         console.error("Failed to parse AI response", e);
       }
 
+      if (parsed.ambiguous && parsed.questions && parsed.questions.length > 0) {
+        setQuestions(parsed.questions);
+        setAnswers(new Array(parsed.questions.length).fill(''));
+        setIsAnalyzing(false);
+        return;
+      }
+
       dispatch({
         type: 'SET_PROBLEM',
         payload: {
@@ -61,7 +73,6 @@ export default function ProblemSetup() {
           metric: parsed.metric
         }
       });
-      
     } catch (error) {
       console.error(error);
       setIsAnalyzing(false);
@@ -80,7 +91,14 @@ export default function ProblemSetup() {
         userDescription: 'Default analysis'
       }
     });
-  }
+  };
+
+  const handleAnswersSubmit = () => {
+    const combined = `${description}\n\nAnswers to clarifying questions:\n${questions.map((q, i) => `Q: ${q}\nA: ${answers[i]}`).join('\n')}`;
+    setDescription(combined);
+    setQuestions([]);
+    // The user will then click 'Parse Goal' again with the combined context.
+  };
 
   return (
     <div className="flex flex-col items-center justify-center py-12 px-4 h-full">
@@ -96,39 +114,70 @@ export default function ProblemSetup() {
         </div>
 
         <div className="bg-card border border-border rounded-2xl p-6 relative overflow-hidden">
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="e.g. 'I want to predict which customers are going to churn based on their monthly charges and contract type.'"
-            className="w-full bg-secondary/50 border border-border rounded-xl p-4 min-h-[150px] text-foreground resize-none focus:outline-none focus:ring-2 focus:ring-primary/50"
-          />
-          
-          <div className="mt-6 flex justify-between items-center">
-             <button
-              onClick={handleSkip}
-              className="text-sm text-gray-400 hover:text-white transition-colors"
-            >
-              Skip & auto-detect
-            </button>
-            <button
-              onClick={handleAnalyze}
-              disabled={!description || isAnalyzing}
-              className="flex items-center gap-2 bg-gradient-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90 text-white px-6 py-2.5 rounded-lg font-medium transition-all shadow-lg disabled:opacity-50"
-            >
-              {isAnalyzing ? (
-                <>
-                  <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}>
-                    <Settings className="w-4 h-4" />
-                  </motion.div>
-                  Analyzing...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-4 h-4" /> Parse Goal
-                </>
-              )}
-            </button>
-          </div>
+          {questions.length > 0 ? (
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold text-accent mb-4">I need a bit more clarity:</h3>
+              {questions.map((q, idx) => (
+                <div key={idx} className="space-y-2">
+                  <label className="text-sm font-medium text-gray-300">{q}</label>
+                  <input
+                    type="text"
+                    value={answers[idx]}
+                    onChange={(e) => {
+                      const newAns = [...answers];
+                      newAns[idx] = e.target.value;
+                      setAnswers(newAns);
+                    }}
+                    className="w-full bg-secondary/50 border border-border rounded-lg p-3 text-foreground focus:ring-2 focus:ring-accent/50"
+                  />
+                </div>
+              ))}
+              <div className="mt-6 flex justify-end">
+                <button
+                  onClick={handleAnswersSubmit}
+                  className="bg-accent hover:bg-accent/90 text-white px-6 py-2.5 rounded-lg font-medium transition-all"
+                >
+                  Continue
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="e.g. 'I want to predict which customers are going to churn based on their monthly charges and contract type.'"
+                className="w-full bg-secondary/50 border border-border rounded-xl p-4 min-h-[150px] text-foreground resize-none focus:outline-none focus:ring-2 focus:ring-primary/50"
+              />
+              
+              <div className="mt-6 flex justify-between items-center">
+                 <button
+                  onClick={handleSkip}
+                  className="text-sm text-gray-400 hover:text-white transition-colors"
+                >
+                  Skip & auto-detect
+                </button>
+                <button
+                  onClick={handleAnalyze}
+                  disabled={!description || isAnalyzing}
+                  className="flex items-center gap-2 bg-gradient-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90 text-white px-6 py-2.5 rounded-lg font-medium transition-all shadow-lg disabled:opacity-50"
+                >
+                  {isAnalyzing ? (
+                    <>
+                      <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}>
+                        <Settings className="w-4 h-4" />
+                      </motion.div>
+                      Analyzing...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-4 h-4" /> Parse Goal
+                    </>
+                  )}
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

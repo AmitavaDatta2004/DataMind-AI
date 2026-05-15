@@ -22,7 +22,7 @@ export const routeAITask = async (task: TaskType, prompt: string, context?: any)
     }
 
     // Call primary LLM
-    const result = await generateWithGemini(prompt, model);
+    const result = await generateWithGemini(prompt, model, context?.imageBase64);
     return result;
 
   } catch (error: any) {
