@@ -1,65 +1,109 @@
-import Image from "next/image";
+'use client';
+
+import React, { useState } from 'react';
+import { AppProvider, useAppContext } from '@/context/AppContext';
+import { motion, AnimatePresence } from 'framer-motion';
+
+// Mock imports for components (we will build these next)
+import DataIntake from '@/components/DataIntake/DataIntake';
+import HealthDashboard from '@/components/HealthDashboard/HealthDashboard';
+import ProblemSetup from '@/components/ProblemSetup/ProblemSetup';
+import BattleArena from '@/components/BattleArena/BattleArena';
+import ResultsDashboard from '@/components/ResultsDashboard/ResultsDashboard';
+import ChatPanel from '@/components/ChatPanel/ChatPanel';
+import ExportLearn from '@/components/ExportLearn/ExportLearn';
+
+function MainApp() {
+  const { state } = useAppContext();
+
+  // Define the current step based on state
+  let currentStep = 0;
+  if (state.dataset.raw.length === 0) {
+    currentStep = 0; // Screen 1: Data Intake
+  } else if (state.dataset.healthScore === 0) {
+    currentStep = 1; // Screen 2: Health Dashboard
+  } else if (!state.problem.taskType) {
+    currentStep = 2; // Screen 3: Problem Setup
+  } else if (state.battleArena.models.length === 0 || state.battleArena.isRunning) {
+    currentStep = 3; // Screen 4: Battle Arena
+  } else if (state.battleArena.winner) {
+    currentStep = 4; // Screen 5: Results Dashboard
+  }
+
+  // Allow manual override for demo purposes or navigation
+  const [activeTab, setActiveTab] = useState<'results' | 'chat' | 'export'>('results');
+
+  return (
+    <div className="min-h-screen flex flex-col text-foreground font-sans">
+      <header className="px-6 py-4 border-b border-border bg-card/50 backdrop-blur-md sticky top-0 z-50 flex justify-between items-center shadow-sm">
+        <div className="flex items-center gap-2">
+          <div className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent">
+            🧠 DataMind AI
+          </div>
+          <span className="text-xs px-2 py-0.5 rounded-full bg-primary/20 text-primary border border-primary/30">
+            Hackathon Edition
+          </span>
+        </div>
+        <div className="flex items-center gap-4 text-sm">
+          <div className="flex flex-col text-right">
+            <span className="text-gray-400 text-xs">Expertise Level</span>
+            <span className="font-semibold capitalize text-primary">{state.user.expertiseLevel}</span>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-grow flex flex-col relative px-4 md:px-8 py-6 max-w-7xl w-full mx-auto">
+        <AnimatePresence mode="wait">
+          {currentStep === 0 && (
+            <motion.div key="intake" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+              <DataIntake />
+            </motion.div>
+          )}
+          {currentStep === 1 && (
+            <motion.div key="health" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+              <HealthDashboard />
+            </motion.div>
+          )}
+          {currentStep === 2 && (
+            <motion.div key="setup" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+              <ProblemSetup />
+            </motion.div>
+          )}
+          {currentStep === 3 && (
+            <motion.div key="arena" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+              <BattleArena />
+            </motion.div>
+          )}
+          {currentStep === 4 && (
+            <motion.div key="results" className="flex flex-col h-full gap-6" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+              <div className="flex space-x-2 border-b border-border pb-px">
+                {['results', 'chat', 'export'].map((tab) => (
+                  <button
+                    key={tab}
+                    onClick={() => setActiveTab(tab as any)}
+                    className={`px-4 py-2 text-sm font-medium rounded-t-lg transition-colors ${activeTab === tab ? 'bg-card border-t border-l border-r border-border text-primary' : 'text-gray-400 hover:text-gray-200'}`}
+                  >
+                    {tab.charAt(0).toUpperCase() + tab.slice(1)}
+                  </button>
+                ))}
+              </div>
+              <div className="flex-grow mt-4">
+                {activeTab === 'results' && <ResultsDashboard />}
+                {activeTab === 'chat' && <ChatPanel />}
+                {activeTab === 'export' && <ExportLearn />}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </main>
+    </div>
+  );
+}
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <AppProvider>
+      <MainApp />
+    </AppProvider>
   );
 }
