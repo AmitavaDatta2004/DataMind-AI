@@ -207,13 +207,13 @@ export default function LandingPage() {
     <div className="font-sans" style={{ overflowX: 'clip' }}>
       {/* ── NAV ──────────────────────────────────────────────────────────── */}
       <nav className="fixed top-0 left-0 right-0 z-50 bg-white border-b-4 border-black px-6 py-3 flex justify-between items-center">
-        <div className="text-xl font-black uppercase tracking-tighter flex items-center gap-2">
+        <div className="text-xl font-black uppercase tracking-tighter flex items-center gap-2" style={{ color: '#000' }}>
           🧠 DataMind AI
-          <span className="hidden md:inline-block text-xs bg-primary text-black border-2 border-black px-2 py-1 ml-2 font-black">BETA</span>
+          <span className="hidden md:inline-block text-xs bg-primary border-2 border-black px-2 py-1 ml-2 font-black" style={{ color: '#000' }}>BETA</span>
         </div>
         <div className="flex items-center gap-4">
-          <a href="#how-it-works" className="hidden md:block font-black uppercase text-sm hover:text-primary transition-colors">How It Works</a>
-          <a href="#features" className="hidden md:block font-black uppercase text-sm hover:text-secondary transition-colors">Features</a>
+          <a href="#how-it-works" className="hidden md:block font-black uppercase text-sm transition-colors" style={{ color: '#000' }}>How It Works</a>
+          <a href="#features" className="hidden md:block font-black uppercase text-sm transition-colors" style={{ color: '#000' }}>Features</a>
           <Link href="/app" className="bg-primary text-black px-6 py-3 border-4 border-black font-black uppercase text-sm hover:-translate-y-1 transition-transform shadow-[4px_4px_0_0_#000]">
             Launch App →
           </Link>
@@ -241,7 +241,7 @@ export default function LandingPage() {
             initial={{ scale: 0, rotate: -10 }}
             animate={{ scale: 1, rotate: -2 }}
             transition={{ type: 'spring', bounce: 0.5, delay: 0.2 }}
-            className="inline-flex items-center gap-2 bg-accent text-black px-5 py-2 border-4 border-black font-black uppercase text-sm mb-8"
+            className="inline-flex items-center gap-2 bg-accent text-black px-5 py-2 border-4 border-black font-black uppercase text-sm mb-4"
             style={{ boxShadow: '4px 4px 0 #000' }}
           >
             <Sparkles className="w-4 h-4" /> The Intelligent Data Science OS
@@ -252,7 +252,8 @@ export default function LandingPage() {
             initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.3 }}
-            className="text-6xl md:text-9xl font-black uppercase tracking-tighter leading-none mb-8"
+            className="font-black uppercase tracking-tighter leading-none mb-4"
+            style={{ color: '#000', fontSize: 'clamp(3.5rem, 10vw, 8rem)' }}
           >
             Your data
             <br />
@@ -260,7 +261,7 @@ export default function LandingPage() {
               has a story.
             </span>
             <br />
-            <span className="text-secondary" style={{ WebkitTextStroke: '3px #000' }}>We tell it.</span>
+            <span style={{ color: '#FF5E5B', WebkitTextStroke: '3px #000' }}>We tell it.</span>
           </motion.h1>
 
           {/* Subtext */}
@@ -268,11 +269,11 @@ export default function LandingPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.6 }}
-            className="text-2xl font-bold max-w-3xl mx-auto bg-white border-4 border-black p-6 text-left mb-12"
-            style={{ boxShadow: '8px 8px 0 #000' }}
+            className="text-2xl font-bold max-w-3xl mx-auto bg-white border-4 border-black p-6 text-left mb-8"
+            style={{ boxShadow: '8px 8px 0 #000', color: '#000' }}
           >
             Upload data → AI cleans it → Models battle → You get insights.<br />
-            <span className="text-primary">No code. No PhD. No server.</span> Just answers.
+            <span style={{ color: '#FF5E5B' }}>No code. No PhD. No server.</span> Just answers.
           </motion.p>
 
           {/* CTA buttons */}
@@ -280,7 +281,7 @@ export default function LandingPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.8 }}
-            className="flex flex-col sm:flex-row gap-4 justify-center"
+            className="flex flex-col sm:flex-row gap-4 justify-center mb-8"
           >
             <Link href="/app" className="inline-flex items-center gap-3 bg-primary text-black px-10 py-5 text-xl border-4 border-black font-black uppercase hover:-translate-y-1 transition-transform" style={{ boxShadow: '6px 6px 0 #000' }}>
               <Zap className="w-6 h-6" /> Launch DataMind AI
@@ -289,16 +290,17 @@ export default function LandingPage() {
               See How It Works <ChevronDown className="w-6 h-6" />
             </a>
           </motion.div>
-        </motion.div>
 
-        {/* Scroll hint */}
-        <motion.div
-          animate={{ y: [0, 10, 0] }}
-          transition={{ repeat: Infinity, duration: 1.5 }}
-          className="absolute bottom-8 left-1/2 -translate-x-1/2 font-black text-sm uppercase tracking-widest flex flex-col items-center gap-2"
-        >
-          <span>Scroll to explore</span>
-          <ChevronDown className="w-6 h-6" />
+          {/* Scroll hint (Inline) */}
+          <motion.div
+            animate={{ y: [0, 8, 0] }}
+            transition={{ repeat: Infinity, duration: 1.5 }}
+            className="font-black text-sm uppercase tracking-widest flex flex-col items-center gap-2"
+            style={{ color: '#000' }}
+          >
+            <span>Scroll to explore</span>
+            <ChevronDown className="w-6 h-6" />
+          </motion.div>
         </motion.div>
       </section>
 
