@@ -87,7 +87,7 @@ const features = [
 // At scroll i*100vh, card i reaches top and sticks — permanently covering previous cards.
 function StackingSteps() {
   return (
-    <div style={{ height: `${(steps.length + 1) * 100}vh` }}>
+    <div style={{ height: `${(steps.length * 150) + 50}vh` }}>
       {steps.map((step, i) => {
         const Icon = step.icon;
         const isDark = step.bg === '#0f172a';
@@ -101,8 +101,8 @@ function StackingSteps() {
             key={i}
             style={{
               position: 'sticky',
-              top: 0,
-              height: '100vh',
+              top: '80px', 
+              height: 'calc(100vh - 80px)',
               backgroundColor: step.bg,
               zIndex: i + 2,
               boxShadow: i > 0 ? '0 -24px 80px rgba(0,0,0,0.45)' : 'none',
@@ -110,6 +110,7 @@ function StackingSteps() {
               display: 'flex',
               alignItems: 'center',
               borderBottom: '4px solid #000',
+              marginTop: i === 0 ? 0 : '50vh', // This creates the "pause" scroll distance
             }}
           >
             {/* Ghost number */}
@@ -304,23 +305,36 @@ export default function LandingPage() {
         </motion.div>
       </section>
 
-      {/* ── "HOW IT WORKS" DIVIDER ────────────────────────────────────────── */}
-      <div id="how-it-works" className="bg-black text-white py-8 px-6 flex flex-col md:flex-row items-center justify-between border-b-4 border-black gap-4">
-        <h2 className="text-4xl md:text-5xl font-black uppercase tracking-tighter">
-          How It Works
-        </h2>
-        <p className="text-xl font-bold text-accent max-w-xl">
-          4 steps from raw data to published insights — scroll to see the journey.
-        </p>
-        <div className="flex gap-2">
-          {['01', '02', '03', '04'].map(n => (
-            <div key={n} className="w-10 h-10 border-2 border-white flex items-center justify-center font-black text-sm">{n}</div>
-          ))}
-        </div>
-      </div>
+      {/* ── STEPS ZONE WITH STICKY NAV ── */}
+      <div className="relative">
+        {/* "HOW IT WORKS" DIVIDER becomes sticky navbar */}
+        <div 
+          id="how-it-works" 
+          className="sticky top-0 z-[100] bg-black text-white h-[80px] px-6 flex items-center justify-between border-b-4 border-black gap-4"
+        >
+          <div className="flex items-center gap-6">
+            <h2 className="text-2xl md:text-3xl font-black uppercase tracking-tighter">
+              How It Works
+            </h2>
+            <div className="hidden lg:flex gap-2">
+              {['01', '02', '03', '04'].map(n => (
+                <div key={n} className="w-8 h-8 border-2 border-white flex items-center justify-center font-black text-xs">{n}</div>
+              ))}
+            </div>
+          </div>
+          
+          <p className="hidden md:block text-sm font-bold text-accent max-w-md line-clamp-1">
+            4 steps from raw data to published insights
+          </p>
 
-      {/* ── STACKING STEPS ── one container, cards pin at top and stack on each other */}
-      <StackingSteps />
+          <Link href="/app" className="bg-primary text-black px-4 py-2 border-2 border-black font-black uppercase text-xs hover:-translate-y-0.5 transition-transform shadow-[2px_2px_0_0_#fff]">
+            Launch App →
+          </Link>
+        </div>
+
+        {/* ── STACKING STEPS ── */}
+        <StackingSteps />
+      </div>
 
       {/* ── FEATURES GRID ── */}
       <section id="features" className="bg-white border-b-4 border-black py-24 px-6 relative z-[100]">
