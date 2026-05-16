@@ -87,7 +87,7 @@ const features = [
 // At scroll i*100vh, card i reaches top and sticks — permanently covering previous cards.
 function StackingSteps() {
   return (
-    <div style={{ height: `${(steps.length * 150) + 50}vh` }}>
+    <div style={{ height: `${(steps.length * 150) + 150}vh` }}>
       {steps.map((step, i) => {
         const Icon = step.icon;
         const isDark = step.bg === '#0f172a';
@@ -110,7 +110,7 @@ function StackingSteps() {
               display: 'flex',
               alignItems: 'center',
               borderBottom: '4px solid #000',
-              marginTop: i === 0 ? 0 : '50vh', // This creates the "pause" scroll distance
+              marginTop: i === 0 ? 0 : '50vh',
             }}
           >
             {/* Ghost number */}
@@ -187,6 +187,57 @@ function StackingSteps() {
           </div>
         );
       })}
+
+      {/* ── FINAL STACK: FEATURES GRID ── */}
+      <section 
+        id="features" 
+        className="sticky bg-white border-b-4 border-black py-24 px-6" 
+        style={{ 
+          top: '80px', 
+          zIndex: 50, 
+          marginTop: '50vh', 
+          minHeight: '100vh',
+          boxShadow: '0 -24px 80px rgba(0,0,0,0.45)' 
+        }}
+      >
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-16">
+            <motion.div
+              initial={{ opacity: 0, rotate: -3 }}
+              whileInView={{ opacity: 1, rotate: -1 }}
+              viewport={{ once: true }}
+              className="inline-block bg-secondary text-black px-8 py-4 border-4 border-black font-black text-4xl md:text-5xl uppercase mb-4"
+              style={{ boxShadow: '8px 8px 0 #000' }}
+            >
+              All 20 Features
+            </motion.div>
+            <p className="text-xl font-bold mt-4" style={{ color: '#000' }}>Powered by Gemini Flash &amp; Pyodide WebAssembly</p>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            {features.map((f, i) => {
+              const Icon = f.icon;
+              return (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, y: 30 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: '-40px' }}
+                  transition={{ delay: (i % 5) * 0.07 }}
+                  whileHover={{ y: -4, rotate: 1 }}
+                  className="p-5 border-4 border-black flex flex-col items-center text-center gap-3 cursor-default bg-white"
+                  style={{ color: '#000' }}
+                >
+                  <div className="w-12 h-12 flex items-center justify-center border-2 border-black" style={{ backgroundColor: f.color }}>
+                    <Icon className="w-6 h-6 text-black" />
+                  </div>
+                  <span className="font-black text-xs uppercase tracking-tight leading-tight">{f.title}</span>
+                </motion.div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
@@ -336,44 +387,7 @@ export default function LandingPage() {
         <StackingSteps />
       </div>
 
-      {/* ── FEATURES GRID ── */}
-      <section id="features" className="bg-white border-b-4 border-black py-24 px-6 relative z-[100]">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <motion.div
-              initial={{ opacity: 0, rotate: -3 }}
-              whileInView={{ opacity: 1, rotate: -1 }}
-              viewport={{ once: true }}
-              className="inline-block bg-secondary text-black px-8 py-4 border-4 border-black font-black text-4xl md:text-5xl uppercase mb-4"
-              style={{ boxShadow: '8px 8px 0 #000' }}
-            >
-              All 20 Features
-            </motion.div>
-            <p className="text-xl font-bold mt-4">Powered by Gemini Flash &amp; Pyodide WebAssembly</p>
-          </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {features.map((f, i) => {
-              const Icon = f.icon;
-              return (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: '-40px' }}
-                  transition={{ delay: (i % 5) * 0.07 }}
-                  whileHover={{ y: -4, rotate: 1 }}
-                  className="p-5 border-4 border-black flex flex-col items-center text-center gap-3 cursor-default"
-                  style={{ backgroundColor: f.color, boxShadow: '4px 4px 0 #000' }}
-                >
-                  <Icon className="w-8 h-8 text-black" strokeWidth={2.5} />
-                  <span className="font-black text-sm uppercase text-black leading-tight">{f.title}</span>
-                </motion.div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
 
       {/* ── TECH STACK BANNER ── */}
       <section className="bg-accent border-b-4 border-black py-16 px-6 relative z-[110]">
