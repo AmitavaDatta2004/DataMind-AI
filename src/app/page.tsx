@@ -1,109 +1,440 @@
 'use client';
 
-import React, { useState } from 'react';
-import { AppProvider, useAppContext } from '@/context/AppContext';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useRef } from 'react';
+import Link from 'next/link';
+import { motion, useScroll, useTransform, useInView } from 'framer-motion';
+import {
+  Upload, Stethoscope, Trophy, Sparkles, Brain, Code, Bot,
+  Database, Eye, Zap, ArrowRight, MessageSquare, BookOpen,
+  FileText, CheckCircle, LineChart, Shield, Layers, Map as MapIcon,
+  ChevronDown
+} from 'lucide-react';
 
-// Mock imports for components (we will build these next)
-import DataIntake from '@/components/DataIntake/DataIntake';
-import HealthDashboard from '@/components/HealthDashboard/HealthDashboard';
-import ProblemSetup from '@/components/ProblemSetup/ProblemSetup';
-import BattleArena from '@/components/BattleArena/BattleArena';
-import ResultsDashboard from '@/components/ResultsDashboard/ResultsDashboard';
-import ChatPanel from '@/components/ChatPanel/ChatPanel';
-import ExportLearn from '@/components/ExportLearn/ExportLearn';
+// ─── STEP DATA ───────────────────────────────────────────────────────────────
+const steps = [
+  {
+    number: '01',
+    title: 'Drop Your Data',
+    subtitle: 'Any format. Zero friction.',
+    bg: '#FFED66',
+    accent: '#FF5E5B',
+    icon: Upload,
+    description: 'Upload a CSV, Excel sheet, or even a screenshot of a table. Describe your dataset in plain text and we generate synthetic data instantly. Our Gemini Vision engine reads the pixels—you just drag and drop.',
+    bullets: ['CSV & Excel in one click', 'Image → Table via AI Vision', 'Describe it → We generate it'],
+    tag: 'INTAKE',
+  },
+  {
+    number: '02',
+    title: 'AI Runs the Health Check',
+    subtitle: 'Know your data before you trust it.',
+    bg: '#00CECB',
+    accent: '#000000',
+    icon: Stethoscope,
+    description: 'DataMind instantly scores your dataset 0–100 for quality. Missing values, outliers, column types—everything is diagnosed. If your ML goal is ambiguous, the AI stops and asks exactly 3 clarifying questions.',
+    bullets: ['0–100 Health Score', 'Auto-detects 5+ issue types', 'Ambiguity Resolver AI'],
+    tag: 'HEALTH',
+  },
+  {
+    number: '03',
+    title: 'Models Fight Each Other',
+    subtitle: 'May the best algorithm win.',
+    bg: '#FF5E5B',
+    accent: '#FFED66',
+    icon: Trophy,
+    description: 'Powered by Pyodide WebAssembly, DataMind runs a full ML tournament inside your browser—no server, no waiting. Logistic Regression vs. Random Forest vs. XGBoost. Watch the live leaderboard update in real time.',
+    bullets: ['4–6 algorithms compete', 'Runs in your browser (WebAssembly)', 'Live tournament leaderboard'],
+    tag: 'ARENA',
+  },
+  {
+    number: '04',
+    title: 'AI Tells the Story',
+    subtitle: 'Results in plain English, not equations.',
+    bg: '#0f172a',
+    accent: '#FFED66',
+    icon: Sparkles,
+    description: 'The winning model\'s results are narrated in plain English, tailored to your expertise level (Beginner to Researcher). Export a PDF report, download the Python pipeline in 3 styles, or quiz yourself with AI flashcards.',
+    bullets: ['Feature Importance Storyteller', '3-Style Python Code Export', 'Interactive Concept Flashcards'],
+    tag: 'RESULTS',
+  },
+];
 
-function MainApp() {
-  const { state } = useAppContext();
+// ─── FEATURES GRID ───────────────────────────────────────────────────────────
+const features = [
+  { icon: Database, title: 'Universal Intake', color: '#FFED66' },
+  { icon: Eye, title: 'Vision Analytics', color: '#00CECB' },
+  { icon: Bot, title: 'Synthetic Data Gen', color: '#FF5E5B' },
+  { icon: LineChart, title: 'Health Scoring', color: '#FFED66' },
+  { icon: MessageSquare, title: 'NL Problem Setup', color: '#00CECB' },
+  { icon: Shield, title: 'Ambiguity Resolver', color: '#FF5E5B' },
+  { icon: Zap, title: 'Auto Tournament', color: '#FFED66' },
+  { icon: Layers, title: 'Live Leaderboard', color: '#00CECB' },
+  { icon: Sparkles, title: 'Upset Alert', color: '#FF5E5B' },
+  { icon: Brain, title: 'Persona Engine', color: '#FFED66' },
+  { icon: Code, title: 'Domain Adaptation', color: '#00CECB' },
+  { icon: LineChart, title: 'What-If Simulator', color: '#FF5E5B' },
+  { icon: Sparkles, title: 'Feature Storyteller', color: '#FFED66' },
+  { icon: CheckCircle, title: 'Failure Doctor', color: '#00CECB' },
+  { icon: Database, title: 'Session Memory', color: '#FF5E5B' },
+  { icon: MessageSquare, title: 'Analysis Chat', color: '#FFED66' },
+  { icon: FileText, title: 'PDF Reports', color: '#00CECB' },
+  { icon: Code, title: 'Code Export ×3', color: '#FF5E5B' },
+  { icon: MapIcon, title: 'Learning Roadmap', color: '#FFED66' },
+  { icon: BookOpen, title: 'Concept Flashcards', color: '#00CECB' },
+];
 
-  // Define the current step based on state
-  let currentStep = 0;
-  if (state.dataset.raw.length === 0) {
-    currentStep = 0; // Screen 1: Data Intake
-  } else if (state.dataset.healthScore === 0) {
-    currentStep = 1; // Screen 2: Health Dashboard
-  } else if (!state.problem.taskType) {
-    currentStep = 2; // Screen 3: Problem Setup
-  } else if (state.battleArena.models.length === 0 || state.battleArena.isRunning) {
-    currentStep = 3; // Screen 4: Battle Arena
-  } else if (state.battleArena.winner) {
-    currentStep = 4; // Screen 5: Results Dashboard
-  }
-
-  // Allow manual override for demo purposes or navigation
-  const [activeTab, setActiveTab] = useState<'results' | 'chat' | 'export'>('results');
-
+// ─── STACKING STEPS ──────────────────────────────────────────────────────────
+// ONE tall container. Each card sticky top:0, naturally offset by i*100vh.
+// At scroll i*100vh, card i reaches top and sticks — permanently covering previous cards.
+function StackingSteps() {
   return (
-    <div className="min-h-screen flex flex-col text-foreground font-sans">
-      <header className="px-6 py-4 border-b border-border bg-card/50 backdrop-blur-md sticky top-0 z-50 flex justify-between items-center shadow-sm">
-        <div className="flex items-center gap-2">
-          <div className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent">
-            🧠 DataMind AI
-          </div>
-          <span className="text-xs px-2 py-0.5 rounded-full bg-primary/20 text-primary border border-primary/30">
-            Hackathon Edition
-          </span>
-        </div>
-        <div className="flex items-center gap-4 text-sm">
-          <div className="flex flex-col text-right">
-            <span className="text-gray-400 text-xs">Expertise Level</span>
-            <span className="font-semibold capitalize text-primary">{state.user.expertiseLevel}</span>
-          </div>
-        </div>
-      </header>
+    <div style={{ height: `${(steps.length + 1) * 100}vh` }}>
+      {steps.map((step, i) => {
+        const Icon = step.icon;
+        const isDark = step.bg === '#0f172a';
+        const isRed  = step.bg === '#FF5E5B';
+        const textColor     = isDark ? '#FFFFFF' : '#000000';
+        const subtitleColor = isDark ? '#FFED66' : isRed ? '#FFED66' : '#FF5E5B';
+        const isEven = i % 2 === 0;
 
-      <main className="flex-grow flex flex-col relative px-4 md:px-8 py-6 max-w-7xl w-full mx-auto">
-        <AnimatePresence mode="wait">
-          {currentStep === 0 && (
-            <motion.div key="intake" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-              <DataIntake />
-            </motion.div>
-          )}
-          {currentStep === 1 && (
-            <motion.div key="health" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-              <HealthDashboard />
-            </motion.div>
-          )}
-          {currentStep === 2 && (
-            <motion.div key="setup" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-              <ProblemSetup />
-            </motion.div>
-          )}
-          {currentStep === 3 && (
-            <motion.div key="arena" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-              <BattleArena />
-            </motion.div>
-          )}
-          {currentStep === 4 && (
-            <motion.div key="results" className="flex flex-col h-full gap-6" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-              <div className="flex space-x-2 border-b border-border pb-px">
-                {['results', 'chat', 'export'].map((tab) => (
-                  <button
-                    key={tab}
-                    onClick={() => setActiveTab(tab as any)}
-                    className={`px-4 py-2 text-sm font-medium rounded-t-lg transition-colors ${activeTab === tab ? 'bg-card border-t border-l border-r border-border text-primary' : 'text-gray-400 hover:text-gray-200'}`}
-                  >
-                    {tab.charAt(0).toUpperCase() + tab.slice(1)}
-                  </button>
-                ))}
+        return (
+          <div
+            key={i}
+            style={{
+              position: 'sticky',
+              top: 0,
+              height: '100vh',
+              backgroundColor: step.bg,
+              zIndex: i + 2,
+              boxShadow: i > 0 ? '0 -24px 80px rgba(0,0,0,0.45)' : 'none',
+              overflow: 'clip',
+              display: 'flex',
+              alignItems: 'center',
+              borderBottom: '4px solid #000',
+            }}
+          >
+            {/* Ghost number */}
+            <div
+              className="absolute select-none pointer-events-none font-black leading-none right-0 bottom-0 translate-x-1/4 translate-y-1/4"
+              style={{ color: step.accent, fontSize: '35vw', opacity: 0.07 }}
+            >
+              {step.number}
+            </div>
+
+            <div className="max-w-7xl mx-auto px-6 w-full grid grid-cols-1 lg:grid-cols-2 gap-12 items-center relative z-10">
+
+              {/* TEXT */}
+              <div className={isEven ? 'order-1' : 'order-1 lg:order-2'}>
+                <div
+                  className="inline-block px-5 py-2 font-black text-sm tracking-[0.25em] mb-6 border-4 border-black"
+                  style={{ backgroundColor: step.accent, color: '#000', boxShadow: '4px 4px 0 #000' }}
+                >
+                  STEP {step.tag}
+                </div>
+                <h2
+                  className="font-black leading-none uppercase tracking-tighter mb-4"
+                  style={{ color: textColor, fontSize: 'clamp(2.5rem, 6vw, 5rem)' }}
+                >
+                  {step.title}
+                </h2>
+                <p className="text-xl font-black uppercase italic mb-6" style={{ color: subtitleColor }}>
+                  {step.subtitle}
+                </p>
+                <div
+                  className="text-lg font-bold leading-snug mb-8 p-5 border-4 border-black bg-white"
+                  style={{ color: '#000', boxShadow: '8px 8px 0 #000' }}
+                >
+                  {step.description}
+                </div>
+                <ul className="space-y-3">
+                  {step.bullets.map((b, bi) => (
+                    <li key={bi} className="flex items-center gap-4 text-lg font-black uppercase" style={{ color: textColor }}>
+                      <span
+                        className="w-9 h-9 shrink-0 flex items-center justify-center border-4 border-black font-black"
+                        style={{ backgroundColor: step.accent, color: '#000', boxShadow: '3px 3px 0 #000' }}
+                      >✓</span>
+                      {b}
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <div className="flex-grow mt-4">
-                {activeTab === 'results' && <ResultsDashboard />}
-                {activeTab === 'chat' && <ChatPanel />}
-                {activeTab === 'export' && <ExportLearn />}
+
+              {/* ICON */}
+              <div className={`flex items-center justify-center ${isEven ? 'order-2' : 'order-2 lg:order-1'}`}>
+                <div
+                  className="relative border-[10px] border-black bg-white flex items-center justify-center"
+                  style={{
+                    width: 'clamp(200px, 28vw, 360px)',
+                    height: 'clamp(200px, 28vw, 360px)',
+                    boxShadow: '16px 16px 0 0 #000',
+                    transform: `rotate(${isEven ? 6 : -6}deg)`,
+                  }}
+                >
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      backgroundImage: 'radial-gradient(rgba(0,0,0,0.12) 2px, transparent 2px)',
+                      backgroundSize: '18px 18px',
+                      backgroundColor: step.accent,
+                      opacity: 0.3,
+                    }}
+                  />
+                  <Icon strokeWidth={1.8} className="relative z-10" style={{ color: '#000', width: '55%', height: '55%' }} />
+                </div>
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </main>
+
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-export default function Home() {
+
+
+// ─── MAIN PAGE ────────────────────────────────────────────────────────────────
+export default function LandingPage() {
+  const heroRef = useRef(null);
+  const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
+
+  const yHero = useTransform(scrollYProgress, [0, 1], [0, 200]);
+  const yBox1 = useTransform(scrollYProgress, [0, 1], [0, -300]);
+  const yBox2 = useTransform(scrollYProgress, [0, 1], [0, 180]);
+  const yBox3 = useTransform(scrollYProgress, [0, 1], [0, -150]);
+  const opacityHero = useTransform(scrollYProgress, [0, 0.6], [1, 0]);
+
   return (
-    <AppProvider>
-      <MainApp />
-    </AppProvider>
+    <div className="font-sans" style={{ overflowX: 'clip' }}>
+      {/* ── NAV ──────────────────────────────────────────────────────────── */}
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-white border-b-4 border-black px-6 py-3 flex justify-between items-center">
+        <div className="text-xl font-black uppercase tracking-tighter flex items-center gap-2">
+          🧠 DataMind AI
+          <span className="hidden md:inline-block text-xs bg-primary text-black border-2 border-black px-2 py-1 ml-2 font-black">BETA</span>
+        </div>
+        <div className="flex items-center gap-4">
+          <a href="#how-it-works" className="hidden md:block font-black uppercase text-sm hover:text-primary transition-colors">How It Works</a>
+          <a href="#features" className="hidden md:block font-black uppercase text-sm hover:text-secondary transition-colors">Features</a>
+          <Link href="/app" className="bg-primary text-black px-6 py-3 border-4 border-black font-black uppercase text-sm hover:-translate-y-1 transition-transform shadow-[4px_4px_0_0_#000]">
+            Launch App →
+          </Link>
+        </div>
+      </nav>
+
+      {/* ── HERO ─────────────────────────────────────────────────────────── */}
+      <section
+        ref={heroRef}
+        className="min-h-screen flex flex-col items-center justify-center relative border-b-4 border-black pt-16"
+        style={{ backgroundColor: '#fdfbf7', overflow: 'clip' }}
+      >
+        {/* Parallax shapes */}
+        <motion.div style={{ y: yBox1 }} className="absolute top-24 left-8 w-28 h-28 bg-primary border-4 border-black rotate-12 shadow-[6px_6px_0_0_#000]" />
+        <motion.div style={{ y: yBox2 }} className="absolute top-1/3 right-12 w-40 h-40 bg-secondary border-4 border-black -rotate-12" />
+        <motion.div style={{ y: yBox3 }} className="absolute bottom-32 left-1/4 w-20 h-20 bg-accent border-4 border-black rotate-45" />
+        <motion.div style={{ y: yBox1 }} className="absolute bottom-24 right-1/4 w-32 h-12 bg-primary border-4 border-black -rotate-6" />
+
+        <motion.div
+          style={{ y: yHero, opacity: opacityHero }}
+          className="relative z-10 text-center px-6 max-w-6xl mx-auto"
+        >
+          {/* Badge */}
+          <motion.div
+            initial={{ scale: 0, rotate: -10 }}
+            animate={{ scale: 1, rotate: -2 }}
+            transition={{ type: 'spring', bounce: 0.5, delay: 0.2 }}
+            className="inline-flex items-center gap-2 bg-accent text-black px-5 py-2 border-4 border-black font-black uppercase text-sm mb-8"
+            style={{ boxShadow: '4px 4px 0 #000' }}
+          >
+            <Sparkles className="w-4 h-4" /> The Intelligent Data Science OS
+          </motion.div>
+
+          {/* Headline */}
+          <motion.h1
+            initial={{ opacity: 0, y: 40 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.3 }}
+            className="text-6xl md:text-9xl font-black uppercase tracking-tighter leading-none mb-8"
+          >
+            Your data
+            <br />
+            <span className="bg-primary text-black px-4 inline-block -rotate-1 mt-2" style={{ boxShadow: '8px 8px 0 #000' }}>
+              has a story.
+            </span>
+            <br />
+            <span className="text-secondary" style={{ WebkitTextStroke: '3px #000' }}>We tell it.</span>
+          </motion.h1>
+
+          {/* Subtext */}
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.6 }}
+            className="text-2xl font-bold max-w-3xl mx-auto bg-white border-4 border-black p-6 text-left mb-12"
+            style={{ boxShadow: '8px 8px 0 #000' }}
+          >
+            Upload data → AI cleans it → Models battle → You get insights.<br />
+            <span className="text-primary">No code. No PhD. No server.</span> Just answers.
+          </motion.p>
+
+          {/* CTA buttons */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.8 }}
+            className="flex flex-col sm:flex-row gap-4 justify-center"
+          >
+            <Link href="/app" className="inline-flex items-center gap-3 bg-primary text-black px-10 py-5 text-xl border-4 border-black font-black uppercase hover:-translate-y-1 transition-transform" style={{ boxShadow: '6px 6px 0 #000' }}>
+              <Zap className="w-6 h-6" /> Launch DataMind AI
+            </Link>
+            <a href="#how-it-works" className="inline-flex items-center gap-3 bg-white text-black px-10 py-5 text-xl border-4 border-black font-black uppercase hover:-translate-y-1 transition-transform" style={{ boxShadow: '6px 6px 0 #000' }}>
+              See How It Works <ChevronDown className="w-6 h-6" />
+            </a>
+          </motion.div>
+        </motion.div>
+
+        {/* Scroll hint */}
+        <motion.div
+          animate={{ y: [0, 10, 0] }}
+          transition={{ repeat: Infinity, duration: 1.5 }}
+          className="absolute bottom-8 left-1/2 -translate-x-1/2 font-black text-sm uppercase tracking-widest flex flex-col items-center gap-2"
+        >
+          <span>Scroll to explore</span>
+          <ChevronDown className="w-6 h-6" />
+        </motion.div>
+      </section>
+
+      {/* ── "HOW IT WORKS" DIVIDER ────────────────────────────────────────── */}
+      <div id="how-it-works" className="bg-black text-white py-8 px-6 flex flex-col md:flex-row items-center justify-between border-b-4 border-black gap-4">
+        <h2 className="text-4xl md:text-5xl font-black uppercase tracking-tighter">
+          How It Works
+        </h2>
+        <p className="text-xl font-bold text-accent max-w-xl">
+          4 steps from raw data to published insights — scroll to see the journey.
+        </p>
+        <div className="flex gap-2">
+          {['01', '02', '03', '04'].map(n => (
+            <div key={n} className="w-10 h-10 border-2 border-white flex items-center justify-center font-black text-sm">{n}</div>
+          ))}
+        </div>
+      </div>
+
+      {/* ── STACKING STEPS ── one container, cards pin at top and stack on each other */}
+      <StackingSteps />
+
+      {/* ── FEATURES GRID ── */}
+      <section id="features" className="bg-white border-b-4 border-black py-24 px-6 relative z-[100]">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-16">
+            <motion.div
+              initial={{ opacity: 0, rotate: -3 }}
+              whileInView={{ opacity: 1, rotate: -1 }}
+              viewport={{ once: true }}
+              className="inline-block bg-secondary text-black px-8 py-4 border-4 border-black font-black text-4xl md:text-5xl uppercase mb-4"
+              style={{ boxShadow: '8px 8px 0 #000' }}
+            >
+              All 20 Features
+            </motion.div>
+            <p className="text-xl font-bold mt-4">Powered by Gemini Flash &amp; Pyodide WebAssembly</p>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            {features.map((f, i) => {
+              const Icon = f.icon;
+              return (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, y: 30 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: '-40px' }}
+                  transition={{ delay: (i % 5) * 0.07 }}
+                  whileHover={{ y: -4, rotate: 1 }}
+                  className="p-5 border-4 border-black flex flex-col items-center text-center gap-3 cursor-default"
+                  style={{ backgroundColor: f.color, boxShadow: '4px 4px 0 #000' }}
+                >
+                  <Icon className="w-8 h-8 text-black" strokeWidth={2.5} />
+                  <span className="font-black text-sm uppercase text-black leading-tight">{f.title}</span>
+                </motion.div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ── TECH STACK BANNER ── */}
+      <section className="bg-accent border-b-4 border-black py-16 px-6 relative z-[110]">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+          {[
+            { label: 'AI Engine', value: 'Gemini Flash', icon: Brain },
+            { label: 'ML Runtime', value: 'Pyodide (WASM)', icon: Zap },
+            { label: 'Models / Session', value: '4–6 Algorithms', icon: Trophy },
+          ].map((stat, i) => {
+            const Icon = stat.icon;
+            return (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, scale: 0.8 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.15 }}
+                className="bg-white border-4 border-black p-8"
+                style={{ boxShadow: '6px 6px 0 #000' }}
+              >
+                <Icon className="w-12 h-12 mx-auto mb-4 text-black" strokeWidth={2} />
+                <div className="text-sm font-black uppercase tracking-widest text-gray-600 mb-2">{stat.label}</div>
+                <div className="text-3xl font-black text-black">{stat.value}</div>
+              </motion.div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ── FINAL CTA ── */}
+      <section className="bg-black py-32 px-6 text-center relative overflow-hidden z-[120]">
+        <motion.div
+          animate={{ rotate: 360 }}
+          transition={{ repeat: Infinity, duration: 20, ease: 'linear' }}
+          className="absolute top-8 left-8 w-24 h-24 border-8 border-primary opacity-30"
+        />
+        <motion.div
+          animate={{ rotate: -360 }}
+          transition={{ repeat: Infinity, duration: 15, ease: 'linear' }}
+          className="absolute bottom-8 right-8 w-32 h-32 border-8 border-secondary opacity-30"
+        />
+
+        <motion.div
+          initial={{ opacity: 0, y: 40 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          className="relative z-10"
+        >
+          <h2 className="text-5xl md:text-8xl font-black uppercase text-white leading-none mb-4">
+            Stop guessing.
+          </h2>
+          <h2 className="text-5xl md:text-8xl font-black uppercase leading-none mb-12">
+            <span className="bg-primary text-black px-4" style={{ boxShadow: '8px 8px 0 #FFED66' }}>Start knowing.</span>
+          </h2>
+          <p className="text-2xl text-accent font-bold mb-12 max-w-2xl mx-auto">
+            Your next ML insight is one upload away. No setup, no credit card, no PhD required.
+          </p>
+          <Link
+            href="/app"
+            className="inline-flex items-center gap-4 bg-primary text-black px-12 py-6 text-2xl border-4 border-white font-black uppercase hover:-translate-y-2 transition-transform"
+            style={{ boxShadow: '8px 8px 0 #FFED66' }}
+          >
+            <Zap className="w-8 h-8" />
+            Launch DataMind AI — It&apos;s Free
+            <ArrowRight className="w-8 h-8" />
+          </Link>
+        </motion.div>
+      </section>
+
+      {/* ── FOOTER ───────────────────────────────────────────────────────── */}
+      <footer className="bg-white border-t-4 border-black py-8 px-6 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div className="font-black text-xl uppercase">🧠 DataMind AI</div>
+        <div className="font-bold text-sm text-gray-600 uppercase tracking-widest">Built for Hackathons · Powered by Gemini · Runs in Your Browser</div>
+        <Link href="/app" className="bg-secondary text-black px-6 py-3 border-4 border-black font-black uppercase text-sm hover:-translate-y-1 transition-transform" style={{ boxShadow: '4px 4px 0 #000' }}>
+          Open App →
+        </Link>
+      </footer>
+    </div>
   );
 }

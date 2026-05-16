@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useAppContext } from '@/context/AppContext';
-import { Download, Code, FileText, Map, Sparkles, Database, ChevronRight, ChevronLeft, Loader2 } from 'lucide-react';
+import { Download, Code, FileText, Map, Sparkles, Database, ChevronRight, ChevronLeft, Loader2, Copy, Check } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { routeAITask } from '@/ai/aiRouter';
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { vscDarkPlus, atomDark, dracula, materialDark, nightOwl } from 'react-syntax-highlighter/dist/esm/styles/prism';
 
 export default function ExportLearn() {
   const { state } = useAppContext();
@@ -10,6 +12,10 @@ export default function ExportLearn() {
   
   // Phase 4 State
   const [codeStyle, setCodeStyle] = useState<'clean'|'tutorial'|'production'>('clean');
+  const [selectedModel, setSelectedModel] = useState<string>('');
+  const [editorTheme, setEditorTheme] = useState<string>('vscDarkPlus');
+  const [generatedCode, setGeneratedCode] = useState<string>('');
+  const [copied, setCopied] = useState(false);
   
   const [roadmap, setRoadmap] = useState<string>('');
   const [isGeneratingRoadmap, setIsGeneratingRoadmap] = useState(false);
@@ -80,6 +86,18 @@ export default function ExportLearn() {
     }
   };
 
+  useEffect(() => {
+    if (state.battleArena.winner && !selectedModel) {
+      setSelectedModel(state.battleArena.winner.name);
+    }
+  }, [state.battleArena.winner]);
+
+  useEffect(() => {
+    if (selectedModel) {
+      generateCode();
+    }
+  }, [selectedModel, codeStyle]);
+
   const generateCode = async () => {
     setDownloading(true);
     const targetCol = state.problem.targetColumn || 'target';
@@ -90,7 +108,7 @@ export default function ExportLearn() {
         Write Python scikit-learn code for the following task:
         Task: ${state.problem.taskType}
         Target Column: ${targetCol}
-        Winning Model: ${state.battleArena.winner?.name || 'Random Forest'}
+        Model: ${selectedModel || state.battleArena.winner?.name || 'Random Forest'}
         Style: ${codeStyle} 
         (If clean: minimal comments. If tutorial: lots of step-by-step explanations. If production: use functions, logging, and try/except blocks).
         Return ONLY valid python code without markdown ticks.
@@ -100,16 +118,25 @@ export default function ExportLearn() {
     } catch (e) {
       code = `# Failed to generate dynamic code due to API error.\n# Fallback provided:\nimport pandas as pd\n# ... (fallback code)`;
     } finally {
+      setGeneratedCode(code);
       setDownloading(false);
     }
-    
-    const blob = new Blob([code], { type: 'text/plain' });
+  };
+
+  const handleDownloadCode = () => {
+    const blob = new Blob([generatedCode], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `datamind_pipeline_${codeStyle}.py`;
+    a.download = `datamind_pipeline_${selectedModel.replace(/\s+/g, '_').toLowerCase()}_${codeStyle}.py`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(generatedCode);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   useEffect(() => {
@@ -148,106 +175,149 @@ export default function ExportLearn() {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 h-full pb-8">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 h-full pb-8">
       {/* Export Section */}
-      <div className="bg-card border border-border rounded-2xl p-6 flex flex-col">
-        <div className="mb-6">
-          <h3 className="text-xl font-bold text-foreground flex items-center gap-2">
-            <Download className="w-6 h-6 text-primary" /> Export Assets
+      <div className="brutal-card bg-white p-6 flex flex-col">
+        <div className="mb-6 border-b-4 border-black pb-4">
+          <h3 className="text-3xl font-black text-black uppercase flex items-center gap-2">
+            <Download className="w-8 h-8 text-black" strokeWidth={3} /> Export Assets
           </h3>
-          <p className="text-sm text-gray-400 mt-1">Download your results and code to take them offline.</p>
+          <p className="text-lg font-bold text-gray-800 mt-2">Download your results and code to take them offline.</p>
         </div>
 
-        <div className="space-y-4 flex-grow">
+        <div className="space-y-6 flex-grow">
           <button 
             onClick={generatePDF}
             disabled={downloading}
-            className="w-full flex items-center justify-between p-4 bg-secondary/50 hover:bg-secondary border border-border hover:border-primary/50 rounded-xl transition-all group"
+            className="w-full flex items-center justify-between p-6 bg-white brutal-border shadow-[4px_4px_0_0_#000] hover:-translate-y-1 hover:shadow-[6px_6px_0_0_#000] transition-all group hover:bg-primary"
           >
             <div className="flex items-center gap-4">
-              <div className="p-2 bg-red-500/10 text-red-500 rounded-lg group-hover:bg-red-500 group-hover:text-white transition-colors">
-                <FileText className="w-6 h-6" />
+              <div className="p-3 bg-red-500 brutal-border text-black shadow-[2px_2px_0_0_#000]">
+                <FileText className="w-6 h-6" strokeWidth={3} />
               </div>
               <div className="text-left">
-                <div className="font-semibold text-foreground">Executive PDF Report</div>
-                <div className="text-xs text-gray-400">Includes metrics, charts, and AI insights</div>
+                <div className="font-black text-black text-xl uppercase">Executive PDF Report</div>
+                <div className="font-bold text-black border-t-2 border-black pt-1">Includes metrics, charts, and AI insights</div>
               </div>
             </div>
-            <Download className="w-5 h-5 text-gray-500 group-hover:text-primary transition-colors" />
+            <Download className="w-6 h-6 text-black" strokeWidth={3} />
           </button>
 
-          <div className="flex items-center gap-2 mb-2">
-            <select 
-              value={codeStyle} 
-              onChange={(e) => setCodeStyle(e.target.value as any)}
-              className="bg-secondary border border-border rounded-lg p-2 text-sm text-foreground focus:outline-none"
-            >
-              <option value="clean">Clean Style</option>
-              <option value="tutorial">Tutorial Style</option>
-              <option value="production">Production Style</option>
-            </select>
+          <div className="pt-6 border-t-4 border-black mt-6">
+            <h4 className="font-black text-black text-xl uppercase flex items-center gap-2 mb-4 bg-accent inline-block px-4 py-2 brutal-shadow">
+              <Code className="w-6 h-6 text-black" strokeWidth={3} /> In-App Code Editor
+            </h4>
+            
+            <div className="flex flex-col md:flex-row gap-2 mb-6">
+              <select 
+                value={selectedModel} 
+                onChange={(e) => setSelectedModel(e.target.value)}
+                className="flex-1 bg-white brutal-border p-3 text-black font-bold focus:outline-none focus:bg-accent brutal-shadow transition-colors"
+              >
+                {state.battleArena.winner && (
+                  <option value={state.battleArena.winner.name}>🏆 {state.battleArena.winner.name} (Winner)</option>
+                )}
+                {state.battleArena.models
+                  .filter(m => m.name !== state.battleArena.winner?.name)
+                  .map(m => (
+                    <option key={m.name} value={m.name}>{m.name}</option>
+                  ))
+                }
+              </select>
+
+              <select 
+                value={codeStyle} 
+                onChange={(e) => setCodeStyle(e.target.value as any)}
+                className="flex-1 bg-white brutal-border p-3 text-black font-bold focus:outline-none focus:bg-accent brutal-shadow transition-colors"
+              >
+                <option value="clean">Clean Style</option>
+                <option value="tutorial">Tutorial Style</option>
+                <option value="production">Production Style</option>
+              </select>
+
+              <select 
+                value={editorTheme} 
+                onChange={(e) => setEditorTheme(e.target.value)}
+                className="flex-1 bg-white brutal-border p-3 text-black font-bold focus:outline-none focus:bg-accent brutal-shadow transition-colors"
+              >
+                <option value="vscDarkPlus">VS Code Dark</option>
+                <option value="atomDark">Atom Dark</option>
+                <option value="dracula">Dracula</option>
+                <option value="materialDark">Material Dark</option>
+                <option value="nightOwl">Night Owl</option>
+              </select>
+            </div>
+
+            <div className="relative brutal-border bg-black shadow-[6px_6px_0_0_#000]">
+              {downloading && (
+                <div className="absolute inset-0 z-10 bg-black/60 flex items-center justify-center backdrop-blur-sm">
+                  <div className="flex items-center gap-3 text-white">
+                    <Loader2 className="w-6 h-6 animate-spin" /> Generating {codeStyle} code for {selectedModel}...
+                  </div>
+                </div>
+              )}
+              
+              <div className="absolute top-2 right-2 flex items-center gap-2 z-20">
+                <button 
+                  onClick={handleCopy}
+                  className="p-2 bg-white/10 hover:bg-white/20 rounded-md text-white transition-colors"
+                  title="Copy to clipboard"
+                >
+                  {copied ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
+                </button>
+                <button 
+                  onClick={handleDownloadCode}
+                  className="p-2 bg-primary/80 hover:bg-primary rounded-md text-white transition-colors flex items-center gap-1 text-xs"
+                >
+                  <Download className="w-4 h-4" /> Save .py
+                </button>
+              </div>
+
+              <div className="max-h-[300px] overflow-auto text-sm">
+                <SyntaxHighlighter 
+                  language="python" 
+                  style={
+                    editorTheme === 'atomDark' ? atomDark :
+                    editorTheme === 'dracula' ? dracula :
+                    editorTheme === 'materialDark' ? materialDark :
+                    editorTheme === 'nightOwl' ? nightOwl :
+                    vscDarkPlus
+                  }
+                  customStyle={{ margin: 0, padding: '1rem', background: 'transparent' }}
+                  showLineNumbers={true}
+                >
+                  {generatedCode || "# Select a model to view code"}
+                </SyntaxHighlighter>
+              </div>
+            </div>
           </div>
-          <button 
-            onClick={generateCode}
-            disabled={downloading}
-            className="w-full flex items-center justify-between p-4 bg-secondary/50 hover:bg-secondary border border-border hover:border-primary/50 rounded-xl transition-all group"
-          >
-            <div className="flex items-center gap-4">
-              <div className="p-2 bg-blue-500/10 text-blue-500 rounded-lg group-hover:bg-blue-500 group-hover:text-white transition-colors">
-                {downloading ? <Loader2 className="w-6 h-6 animate-spin" /> : <Code className="w-6 h-6" />}
-              </div>
-              <div className="text-left">
-                <div className="font-semibold text-foreground">Python Pipeline Code</div>
-                <div className="text-xs text-gray-400">Dynamic script in {codeStyle} style</div>
-              </div>
-            </div>
-            <Download className="w-5 h-5 text-gray-500 group-hover:text-primary transition-colors" />
-          </button>
-
-          <button 
-            className="w-full flex items-center justify-between p-4 bg-secondary/50 hover:bg-secondary border border-border hover:border-primary/50 rounded-xl transition-all group opacity-50 cursor-not-allowed"
-          >
-            <div className="flex items-center gap-4">
-              <div className="p-2 bg-green-500/10 text-green-500 rounded-lg">
-                <Database className="w-6 h-6" />
-              </div>
-              <div className="text-left">
-                <div className="font-semibold text-foreground">Cleaned Dataset</div>
-                <div className="text-xs text-gray-400">Auto-fixed CSV (Coming soon)</div>
-              </div>
-            </div>
-            <Download className="w-5 h-5 text-gray-500" />
-          </button>
         </div>
       </div>
 
       {/* Learning Section */}
-      <div className="bg-card border border-border rounded-2xl p-6 flex flex-col relative overflow-hidden">
-        {/* Decorative background element */}
-        <div className="absolute -top-24 -right-24 w-48 h-48 bg-accent/10 rounded-full blur-3xl"></div>
-
-        <div className="mb-6 relative z-10">
-          <h3 className="text-xl font-bold text-foreground flex items-center gap-2">
-            <Map className="w-6 h-6 text-accent" /> Personalized Learning
+      <div className="brutal-card bg-accent p-6 flex flex-col relative">
+        <div className="mb-6 border-b-4 border-black pb-4 relative z-10">
+          <h3 className="text-3xl font-black text-black uppercase flex items-center gap-2">
+            <Map className="w-8 h-8 text-black" strokeWidth={3} /> Personalized Learning
           </h3>
-          <p className="text-sm text-gray-400 mt-1">Your roadmap based on this session.</p>
+          <p className="text-lg font-bold text-black mt-2">Your roadmap based on this session.</p>
         </div>
 
-        <div className="flex-grow space-y-4 relative z-10">
-          <div className="bg-secondary/80 border border-border p-5 rounded-xl">
-            <h4 className="font-semibold text-accent flex items-center gap-2 mb-2">
-              <Sparkles className="w-4 h-4" /> Next Steps for You
+        <div className="flex-grow space-y-6 relative z-10">
+          <div className="bg-white brutal-border p-6 shadow-[4px_4px_0_0_#000]">
+            <h4 className="font-black text-2xl uppercase text-black flex items-center gap-2 mb-4 border-b-2 border-black pb-2">
+              <Sparkles className="w-6 h-6 text-primary" strokeWidth={3} /> Next Steps for You
             </h4>
             {isGeneratingRoadmap ? (
-              <div className="flex items-center gap-2 text-gray-400 text-sm py-4">
-                <Loader2 className="w-4 h-4 animate-spin" /> Crafting your custom syllabus...
+              <div className="flex items-center gap-2 text-black font-bold uppercase py-4">
+                <Loader2 className="w-6 h-6 animate-spin" /> Crafting your custom syllabus...
               </div>
             ) : (
               <>
-                <p className="text-sm text-gray-300 leading-relaxed mb-4">
-                  Based on your use of <strong>{state.battleArena.winner?.name || 'Machine Learning'}</strong> and your <strong>{state.user.expertiseLevel}</strong> expertise:
+                <p className="font-bold text-black leading-relaxed mb-4 text-lg">
+                  Based on your use of <span className="bg-primary px-1">{state.battleArena.winner?.name || 'Machine Learning'}</span> and your <span className="bg-secondary px-1">{state.user.expertiseLevel}</span> expertise:
                 </p>
-                <div className="text-sm text-gray-400 space-y-2 whitespace-pre-wrap">
+                <div className="text-black font-bold space-y-2 whitespace-pre-wrap text-lg bg-gray-50 p-4 brutal-border">
                   {roadmap}
                 </div>
               </>
@@ -258,45 +328,45 @@ export default function ExportLearn() {
             <button 
               onClick={() => setShowCards(true)}
               disabled={isGeneratingCards || flashcards.length === 0}
-              className="w-full py-3 bg-gradient-to-r from-secondary to-secondary border border-border hover:border-accent/50 text-foreground font-medium rounded-xl transition-all flex items-center justify-center gap-2 group disabled:opacity-50"
+              className="w-full py-4 bg-primary text-black font-black uppercase text-xl brutal-btn flex items-center justify-center gap-3 disabled:opacity-50"
             >
-              Open Interactive Flashcards <ArrowRight className="w-4 h-4 text-gray-500 group-hover:text-accent transition-colors" />
+              Open Interactive Flashcards <ArrowRight className="w-6 h-6 text-black" strokeWidth={3} />
             </button>
           ) : (
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-6">
               <div 
                 onClick={() => setIsFlipped(!isFlipped)}
-                className="w-full h-40 relative perspective-1000 cursor-pointer group"
+                className="w-full h-48 relative perspective-1000 cursor-pointer group"
               >
                 <div className={`w-full h-full duration-500 preserve-3d relative ${isFlipped ? 'rotate-y-180' : ''}`}>
                   {/* Front */}
-                  <div className="absolute w-full h-full backface-hidden bg-gradient-to-br from-primary/20 to-accent/20 border border-primary/30 rounded-xl p-6 flex flex-col items-center justify-center text-center">
-                    <span className="absolute top-2 right-4 text-xs text-primary/50 font-bold">Q</span>
-                    <p className="text-foreground font-medium">{flashcards[currentCardIdx]?.q}</p>
-                    <p className="text-xs text-gray-500 absolute bottom-3">Click to flip</p>
+                  <div className="absolute w-full h-full backface-hidden bg-primary brutal-border p-8 flex flex-col items-center justify-center text-center shadow-[6px_6px_0_0_#000]">
+                    <span className="absolute top-2 right-4 text-xl text-black font-black uppercase border-b-4 border-black">Q</span>
+                    <p className="text-black font-black text-2xl uppercase">{flashcards[currentCardIdx]?.q}</p>
+                    <p className="text-black font-bold absolute bottom-3 bg-white px-2 py-1 brutal-border">Click to flip</p>
                   </div>
                   {/* Back */}
-                  <div className="absolute w-full h-full backface-hidden rotate-y-180 bg-card border border-border rounded-xl p-6 flex items-center justify-center text-center">
-                    <span className="absolute top-2 right-4 text-xs text-gray-500 font-bold">A</span>
-                    <p className="text-gray-300 text-sm">{flashcards[currentCardIdx]?.a}</p>
+                  <div className="absolute w-full h-full backface-hidden rotate-y-180 bg-white brutal-border p-8 flex items-center justify-center text-center shadow-[6px_6px_0_0_#000]">
+                    <span className="absolute top-2 right-4 text-xl text-black font-black uppercase border-b-4 border-black">A</span>
+                    <p className="text-black font-bold text-xl">{flashcards[currentCardIdx]?.a}</p>
                   </div>
                 </div>
               </div>
-              <div className="flex justify-between items-center px-2">
+              <div className="flex justify-between items-center px-4 bg-white py-2 brutal-border shadow-[2px_2px_0_0_#000]">
                 <button 
                   onClick={() => { setCurrentCardIdx(prev => Math.max(0, prev - 1)); setIsFlipped(false); }}
                   disabled={currentCardIdx === 0}
-                  className="p-2 bg-secondary rounded-lg disabled:opacity-50"
+                  className="p-3 bg-secondary text-black brutal-btn disabled:opacity-50"
                 >
-                  <ChevronLeft className="w-5 h-5" />
+                  <ChevronLeft className="w-6 h-6" strokeWidth={3} />
                 </button>
-                <span className="text-sm text-gray-400">{currentCardIdx + 1} / {flashcards.length}</span>
+                <span className="text-xl font-black text-black">{currentCardIdx + 1} / {flashcards.length}</span>
                 <button 
                   onClick={() => { setCurrentCardIdx(prev => Math.min(flashcards.length - 1, prev + 1)); setIsFlipped(false); }}
                   disabled={currentCardIdx === flashcards.length - 1}
-                  className="p-2 bg-secondary rounded-lg disabled:opacity-50"
+                  className="p-3 bg-secondary text-black brutal-btn disabled:opacity-50"
                 >
-                  <ChevronRight className="w-5 h-5" />
+                  <ChevronRight className="w-6 h-6" strokeWidth={3} />
                 </button>
               </div>
             </div>
@@ -308,6 +378,6 @@ export default function ExportLearn() {
 }
 
 // Inline ArrowRight since it was missing in imports
-const ArrowRight = ({ className }: { className?: string }) => (
-  <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+const ArrowRight = ({ className, strokeWidth = 2 }: { className?: string, strokeWidth?: number }) => (
+  <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
 );

@@ -1,16 +1,16 @@
 @import "tailwindcss";
 
 :root {
-  --background: #0f172a;
-  --foreground: #f8fafc;
-  --primary: #3b82f6;
-  --primary-foreground: #ffffff;
-  --secondary: #1e293b;
-  --secondary-foreground: #f8fafc;
-  --accent: #8b5cf6;
-  --accent-foreground: #ffffff;
-  --card: rgba(30, 41, 59, 0.7);
-  --border: rgba(255, 255, 255, 0.1);
+  --background: #fdfbf7;
+  --foreground: #0f172a;
+  --primary: #FF5E5B; /* Vibrant Red/Pink */
+  --primary-foreground: #000000;
+  --secondary: #00CECB; /* Vibrant Cyan */
+  --secondary-foreground: #000000;
+  --accent: #FFED66; /* Vibrant Yellow */
+  --accent-foreground: #000000;
+  --card: #ffffff;
+  --border: #000000;
 }
 
 @theme inline {
@@ -26,11 +26,60 @@
   --color-border: var(--border);
 }
 
+/* Brutalist Base Styles */
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
-  background-image: radial-gradient(circle at top center, rgba(59, 130, 246, 0.15), transparent 60%);
-  background-attachment: fixed;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
   min-height: 100vh;
+  /* Dotted paper-like background for texture */
+  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Global utility classes for brutalism */
+.brutal-border {
+  border: 3px solid #000000;
+  border-radius: 0;
+}
+
+.brutal-shadow {
+  box-shadow: 4px 4px 0px 0px #000000;
+}
+
+.brutal-shadow-hover:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px 0px #000000;
+}
+
+.brutal-shadow-active:active {
+  transform: translate(4px, 4px);
+  box-shadow: 0px 0px 0px 0px #000000;
+}
+
+.brutal-card {
+  background-color: var(--card);
+  border: 3px solid #000000;
+  box-shadow: 6px 6px 0px 0px #000000;
+  border-radius: 0;
+}
+
+.brutal-btn {
+  border: 3px solid #000000;
+  box-shadow: 4px 4px 0px 0px #000000;
+  border-radius: 0;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  transition: all 0.1s ease;
+}
+
+.brutal-btn:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px 0px #000000;
+}
+
+.brutal-btn:active {
+  transform: translate(4px, 4px);
+  box-shadow: 0px 0px 0px 0px #000000;
 }

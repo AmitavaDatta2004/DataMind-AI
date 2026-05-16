@@ -99,45 +99,46 @@ export default function ResultsDashboard() {
   return (
     <div className="flex flex-col gap-6 w-full pb-8">
       {/* Winner Summary Banner */}
-      <div className="bg-gradient-to-r from-primary/20 to-accent/20 border border-primary/30 rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-4">
+      <div className="bg-primary text-black border-4 border-black p-6 flex flex-col md:flex-row items-center justify-between gap-4 brutal-shadow mb-4">
         <div className="flex items-center gap-4">
-          <div className="p-4 bg-primary/20 rounded-full text-primary">
-            <Trophy className="w-8 h-8 text-yellow-500" />
+          <div className="p-4 bg-white border-4 border-black shadow-[4px_4px_0_0_#000] text-black">
+            <Trophy className="w-8 h-8" strokeWidth={3} />
           </div>
           <div>
-            <h2 className="text-2xl font-bold text-foreground">Winner: {winner.name}</h2>
-            <p className="text-gray-300">Achieved the highest performance in the arena.</p>
+            <h2 className="text-3xl font-black text-black uppercase">Winner: {winner.name}</h2>
+            <p className="text-black font-bold">Achieved the highest performance in the arena.</p>
           </div>
         </div>
-        <div className="flex gap-6 text-center">
+        <div className="flex gap-6 text-center bg-white p-4 brutal-border shadow-[4px_4px_0_0_#000]">
           <div>
-            <div className="text-3xl font-bold text-white">{(winner.score * 100).toFixed(1)}%</div>
-            <div className="text-xs text-gray-400 uppercase tracking-wider mt-1">{state.problem.metric || 'Accuracy'}</div>
+            <div className="text-4xl font-black text-black">{(winner.score * 100).toFixed(1)}%</div>
+            <div className="text-xs text-black font-bold uppercase tracking-wider mt-1">{state.problem.metric || 'Accuracy'}</div>
           </div>
-          <div>
-            <div className="text-3xl font-bold text-white">{winner.time}s</div>
-            <div className="text-xs text-gray-400 uppercase tracking-wider mt-1">Train Time</div>
+          <div className="border-l-4 border-black pl-6">
+            <div className="text-4xl font-black text-black">{winner.time}s</div>
+            <div className="text-xs text-black font-bold uppercase tracking-wider mt-1">Train Time</div>
           </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Feature Importance Chart */}
-        <div className="bg-card border border-border rounded-2xl p-6 flex flex-col min-h-[400px]">
-          <h3 className="text-lg font-semibold text-foreground mb-6">Feature Importance</h3>
+        {/* Feature Importance Chart */}
+        <div className="brutal-card p-6 flex flex-col min-h-[400px] bg-white">
+          <h3 className="text-2xl font-black text-black uppercase mb-6 bg-accent inline-block px-4 py-2 brutal-shadow">Feature Importance</h3>
           {featureImp.length > 0 ? (
             <div className="flex-grow w-full" style={{ minHeight: 300 }}>
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={featureImp} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
                   <XAxis type="number" hide />
-                  <YAxis dataKey="feature" type="category" width={100} tick={{fill: '#9ca3af', fontSize: 12}} />
+                  <YAxis dataKey="feature" type="category" width={100} tick={{fill: '#000', fontSize: 14, fontWeight: 'bold'}} />
                   <Tooltip 
-                    cursor={{fill: 'rgba(255,255,255,0.05)'}} 
-                    contentStyle={{backgroundColor: '#1e293b', border: '1px solid #334155', borderRadius: '8px', color: '#fff'}}
+                    cursor={{fill: 'rgba(0,0,0,0.05)'}} 
+                    contentStyle={{backgroundColor: '#fff', border: '3px solid #000', borderRadius: '0', color: '#000', boxShadow: '4px 4px 0 0 #000'}}
                   />
-                  <Bar dataKey="importance" radius={[0, 4, 4, 0]}>
+                  <Bar dataKey="importance" radius={[0, 0, 0, 0]}>
                     {featureImp.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={index === 0 ? '#3b82f6' : index === 1 ? '#8b5cf6' : '#475569'} />
+                      <Cell key={`cell-${index}`} fill={index === 0 ? '#00CECB' : index === 1 ? '#FFED66' : '#FF5E5B'} stroke="#000" strokeWidth={2} />
                     ))}
                   </Bar>
                 </BarChart>
@@ -152,18 +153,18 @@ export default function ResultsDashboard() {
 
         {/* Narrative & Insights */}
         <div className="flex flex-col gap-6">
-          <div className="bg-card border border-border rounded-2xl p-6 flex-grow">
-            <h3 className="text-lg font-semibold text-foreground flex items-center gap-2 mb-4">
-              <Lightbulb className="w-5 h-5 text-accent" /> AI Insight Storyteller
+          <div className="brutal-card p-6 flex-grow bg-white">
+            <h3 className="text-2xl font-black text-black uppercase flex items-center gap-2 mb-4 border-b-4 border-black pb-2">
+              <Lightbulb className="w-6 h-6 text-black" strokeWidth={3} /> AI Insight Storyteller
             </h3>
             
             {isGenerating ? (
-              <div className="flex flex-col items-center justify-center h-40 text-gray-400">
+              <div className="flex flex-col items-center justify-center h-40 text-black font-bold">
                 <Loader2 className="w-8 h-8 animate-spin mb-4 text-primary" />
-                <p>Generating personalized insights...</p>
+                <p className="uppercase">Generating personalized insights...</p>
               </div>
             ) : (
-              <div className="text-gray-300 leading-relaxed text-sm md:text-base prose prose-invert">
+              <div className="text-black font-bold leading-relaxed text-sm md:text-base">
                 {insightNarrative ? (
                   <p>{insightNarrative}</p>
                 ) : (
@@ -174,11 +175,11 @@ export default function ResultsDashboard() {
           </div>
           {/* Upset Alert */}
           {isUpset && (
-            <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-2xl p-4 flex gap-4">
-              <AlertTriangle className="w-6 h-6 text-yellow-500 shrink-0" />
+            <div className="bg-accent border-4 border-black p-4 flex gap-4 brutal-shadow">
+              <AlertTriangle className="w-8 h-8 text-black shrink-0" strokeWidth={3} />
               <div>
-                <h4 className="font-semibold text-yellow-500">⚡ UPSET ALERT: {winner?.name} won!</h4>
-                <p className="text-sm text-yellow-500/80 mt-1">
+                <h4 className="font-black text-black uppercase text-lg">⚡ UPSET ALERT: {winner?.name} won!</h4>
+                <p className="text-black font-bold mt-1">
                   A simpler, highly-interpretable model beat complex algorithms like Random Forest. 
                   <strong> Recommendation:</strong> Go with simplicity! It's faster and easier to explain.
                 </p>
@@ -188,17 +189,17 @@ export default function ResultsDashboard() {
 
           {/* Failure Doctor */}
           {isFailure && (
-            <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-6 flex flex-col gap-4">
-              <h3 className="text-lg font-semibold text-red-400 flex items-center gap-2">
-                <AlertTriangle className="w-5 h-5" /> Failure Mode Doctor
+            <div className="bg-primary border-4 border-black p-6 flex flex-col gap-4 brutal-shadow">
+              <h3 className="text-2xl font-black text-black uppercase flex items-center gap-2 bg-white inline-block px-4 py-2 border-2 border-black w-max shadow-[2px_2px_0_0_#000]">
+                <AlertTriangle className="w-6 h-6 text-black" strokeWidth={3} /> Failure Mode Doctor
               </h3>
               
               {isDiagnosing ? (
-                <div className="flex items-center gap-2 text-gray-400">
-                  <Loader2 className="w-4 h-4 animate-spin" /> Diagnosing poor performance...
+                <div className="flex items-center gap-2 text-black font-bold uppercase">
+                  <Loader2 className="w-6 h-6 animate-spin" /> Diagnosing poor performance...
                 </div>
               ) : (
-                <div className="text-gray-300 text-sm whitespace-pre-wrap">
+                <div className="text-black font-bold whitespace-pre-wrap bg-white p-4 border-4 border-black">
                   {failureDiagnosis}
                 </div>
               )}
@@ -206,31 +207,31 @@ export default function ResultsDashboard() {
           )}
 
           {/* What-If Simulator */}
-          <div className="bg-blue-500/10 border border-blue-500/30 rounded-2xl p-6 flex flex-col gap-4">
-            <h3 className="text-lg font-semibold text-blue-400 flex items-center gap-2">
-              <Lightbulb className="w-5 h-5" /> "What-If" Simulator
+          <div className="brutal-card p-6 flex flex-col gap-4 bg-white">
+            <h3 className="text-2xl font-black text-black uppercase flex items-center gap-2">
+              <Lightbulb className="w-6 h-6 text-black" strokeWidth={3} /> "What-If" Simulator
             </h3>
-            <div className="flex gap-2">
+            <div className="flex gap-4">
               <input 
                 type="text" 
                 value={whatIfInput}
                 onChange={(e) => setWhatIfInput(e.target.value)}
                 placeholder="e.g. What if I removed the age column?"
-                className="flex-grow bg-secondary/50 border border-border rounded-lg p-3 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="flex-grow bg-gray-50 brutal-border p-4 text-black font-bold focus:bg-white focus:outline-none brutal-shadow transition-colors"
               />
               <button 
                 onClick={handleWhatIf}
                 disabled={isSimulating || !whatIfInput}
-                className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-medium disabled:opacity-50"
+                className="bg-secondary text-black px-6 py-4 brutal-btn uppercase disabled:opacity-50"
               >
-                {isSimulating ? 'Simulating...' : 'Run'}
+                {isSimulating ? 'Wait...' : 'Run'}
               </button>
             </div>
             {whatIfResult && (
-              <div className="mt-2 bg-secondary/80 p-4 rounded-xl border border-border text-sm text-gray-300">
-                <div className="font-semibold text-white mb-1">Scenario: {whatIfResult.scenario}</div>
-                <div className="text-blue-400 font-medium mb-2">Impact: {whatIfResult.impact}</div>
-                <div>{whatIfResult.explanation}</div>
+              <div className="mt-4 bg-accent p-4 brutal-border text-black shadow-[4px_4px_0_0_#000]">
+                <div className="font-black text-black uppercase mb-1 border-b-2 border-black pb-1">Scenario: {whatIfResult.scenario}</div>
+                <div className="text-primary font-black uppercase text-xl my-2">Impact: {whatIfResult.impact}</div>
+                <div className="font-bold">{whatIfResult.explanation}</div>
               </div>
             )}
           </div>

@@ -179,49 +179,51 @@ except Exception as e:
   };
 
   return (
-    <div className="flex flex-col h-full gap-6 max-w-4xl mx-auto w-full">
-      <div className="flex justify-between items-end border-b border-border pb-4">
+    <div className="flex flex-col h-full gap-8 max-w-5xl mx-auto w-full pt-4">
+      <div className="flex justify-between items-end border-b-4 border-black pb-4 bg-white p-6 brutal-shadow">
         <div>
-          <h2 className="text-3xl font-bold text-foreground flex items-center gap-3">
-            <Trophy className="w-8 h-8 text-yellow-500" />
+          <h2 className="text-4xl font-black text-black uppercase flex items-center gap-3">
+            <div className="p-2 bg-accent brutal-border shadow-[2px_2px_0_0_#000]">
+              <Trophy className="w-8 h-8 text-black" strokeWidth={3} />
+            </div>
             Model Battle Arena
           </h2>
-          <p className="text-gray-400 mt-2">Training models locally in WebAssembly.</p>
+          <p className="text-gray-800 font-bold mt-2 text-lg">Training models locally in WebAssembly.</p>
         </div>
         {!isTraining && !state.battleArena.winner && (
           <button 
             onClick={startTournament}
-            className="flex items-center gap-2 bg-gradient-to-r from-accent to-primary hover:opacity-90 text-white px-6 py-2.5 rounded-lg font-medium transition-all shadow-lg"
+            className="flex items-center gap-3 bg-primary text-black px-8 py-4 text-xl brutal-btn hover:bg-accent"
           >
-            <Play className="w-4 h-4 fill-current" /> Start Tournament
+            <Play className="w-6 h-6 fill-current" /> Start Tournament
           </button>
         )}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         {/* Tournament Bracket / Active Models */}
-        <div className="bg-card border border-border rounded-2xl p-6 space-y-4">
-          <h3 className="text-lg font-semibold flex items-center gap-2">
-            <Activity className="w-5 h-5 text-primary" /> Active Contenders
+        <div className="brutal-card bg-white p-6 space-y-6">
+          <h3 className="text-2xl font-black text-black uppercase flex items-center gap-2 border-b-4 border-black pb-4">
+            <Activity className="w-6 h-6 text-black" strokeWidth={3} /> Active Contenders
           </h3>
-          <div className="space-y-3">
+          <div className="space-y-4">
             {(state.battleArena.leaderboard.length > 0 ? state.battleArena.leaderboard : activeModels).map((model, idx) => (
               <motion.div 
                 key={model.name}
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: idx * 0.1 }}
-                className="flex justify-between items-center p-4 bg-secondary/50 border border-border rounded-xl"
+                className="flex justify-between items-center p-4 bg-secondary brutal-border shadow-[2px_2px_0_0_#000] hover:-translate-y-1 hover:shadow-[4px_4px_0_0_#000] transition-all"
               >
-                <div className="font-medium text-foreground">{model.name}</div>
+                <div className="font-black text-black uppercase text-lg">{model.name}</div>
                 {model.score ? (
-                  <div className="flex gap-4 text-sm text-gray-400">
+                  <div className="flex gap-4 text-sm font-bold text-black bg-white px-2 py-1 brutal-border">
                     <span>Acc: {(model.score * 100).toFixed(1)}%</span>
                     <span>{model.time}s</span>
                   </div>
                 ) : (
-                  <div className="text-sm text-gray-500 flex items-center gap-2">
-                    {isTraining && <Loader2 className="w-3 h-3 animate-spin" />}
+                  <div className="text-sm font-bold text-black bg-white px-2 py-1 brutal-border flex items-center gap-2">
+                    {isTraining && <Loader2 className="w-4 h-4 animate-spin" />}
                     {isTraining ? 'Training...' : 'Waiting'}
                   </div>
                 )}
@@ -231,17 +233,25 @@ except Exception as e:
         </div>
 
         {/* Execution Logs */}
-        <div className="bg-[#0a0a0a] border border-border rounded-2xl p-4 font-mono text-xs text-gray-300 flex flex-col h-[300px]">
-          <div className="mb-2 text-gray-500 uppercase tracking-widest text-[10px] border-b border-white/10 pb-2">Console Output</div>
-          <div className="flex-grow overflow-y-auto space-y-1 pr-2">
+        {/* Execution Logs */}
+        <div className="bg-black brutal-border p-6 font-mono text-sm text-green-400 flex flex-col h-[350px] shadow-[6px_6px_0_0_#000]">
+          <div className="mb-4 text-white font-bold uppercase tracking-widest text-xs border-b-2 border-green-400/30 pb-2 flex items-center justify-between">
+            <span>Terminal Output</span>
+            <div className="flex gap-2">
+              <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+              <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
+              <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+            </div>
+          </div>
+          <div className="flex-grow overflow-y-auto space-y-2 pr-2">
             {logs.map((log, i) => (
               <div key={i}>
-                <span className="text-green-500 mr-2">&gt;</span>{log}
+                <span className="text-primary mr-2 font-bold">&gt;</span>{log}
               </div>
             ))}
             {isTraining && (
-              <div className="animate-pulse">
-                <span className="text-green-500 mr-2">&gt;</span>_
+              <div className="animate-pulse font-bold text-xl">
+                <span className="text-primary mr-2">&gt;</span>_
               </div>
             )}
           </div>

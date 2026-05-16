@@ -126,23 +126,23 @@ export default function DataIntake() {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center py-12 px-4 h-full">
+    <div className="flex flex-col items-center justify-center py-12 px-4 h-full relative z-10">
       <div className="max-w-3xl w-full space-y-8 text-center">
         <div className="space-y-4">
-          <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight text-foreground">
+          <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-foreground uppercase drop-shadow-[4px_4px_0_rgba(0,206,203,1)]">
             Tell me your data problem.<br/>
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent">I'll handle the rest.</span>
+            <span className="bg-primary text-black px-2 inline-block transform -rotate-1 mt-2 shadow-[4px_4px_0_0_#000]">I'll handle the rest.</span>
           </h1>
-          <p className="text-lg text-gray-400">
+          <p className="text-xl font-bold bg-white text-black inline-block px-4 py-2 brutal-border shadow-[4px_4px_0_0_#000]">
             Upload a CSV, paste JSON, or describe your dataset.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-16">
           {/* Upload Card */}
           <div 
-            className={`p-8 rounded-2xl border-2 border-dashed transition-all cursor-pointer flex flex-col items-center gap-4 bg-card hover:bg-secondary
-              ${isDragging ? 'border-primary bg-primary/10 scale-[1.02]' : 'border-border'}`}
+            className={`p-8 brutal-card transition-all cursor-pointer flex flex-col items-center gap-4 bg-white hover:bg-accent brutal-shadow-hover
+              ${isDragging ? 'bg-accent scale-[1.02]' : ''}`}
             onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
             onDragLeave={() => setIsDragging(false)}
             onDrop={(e) => {
@@ -153,12 +153,12 @@ export default function DataIntake() {
             }}
             onClick={() => fileInputRef.current?.click()}
           >
-            <div className="p-4 bg-primary/20 rounded-full text-primary">
-              {isProcessing ? <Loader2 className="w-8 h-8 animate-spin" /> : <Upload className="w-8 h-8" />}
+            <div className="p-4 bg-primary brutal-border text-black shadow-[2px_2px_0_0_#000]">
+              {isProcessing ? <Loader2 className="w-10 h-10 animate-spin" /> : <Upload className="w-10 h-10" strokeWidth={2.5} />}
             </div>
             <div>
-              <h3 className="font-semibold text-lg text-foreground">{isProcessing ? loadingText : 'Upload CSV, Excel, or Image'}</h3>
-              <p className="text-sm text-gray-400 mt-1">{isProcessing ? 'Please wait...' : 'Drag and drop or click to browse'}</p>
+              <h3 className="font-black text-xl text-black uppercase">{isProcessing ? loadingText : 'Upload CSV, Excel, or Image'}</h3>
+              <p className="font-bold text-gray-800 mt-2 border-t-2 border-black pt-2">{isProcessing ? 'Please wait...' : 'Drag and drop or click to browse'}</p>
             </div>
             <input 
               type="file" 
@@ -171,42 +171,48 @@ export default function DataIntake() {
           </div>
 
           <div className="grid grid-rows-3 gap-4">
-            <button className="flex items-center gap-4 p-4 rounded-xl border border-border bg-card hover:bg-secondary hover:border-primary/50 transition-all text-left group" onClick={() => fileInputRef.current?.click()}>
-              <ImageIcon className="w-6 h-6 text-accent group-hover:scale-110 transition-transform" />
+            <button className="flex items-center gap-4 p-4 brutal-card bg-white hover:bg-primary transition-all text-left brutal-shadow-hover group" onClick={() => fileInputRef.current?.click()}>
+              <div className="p-2 bg-accent brutal-border shadow-[2px_2px_0_0_#000] text-black">
+                <ImageIcon className="w-6 h-6 group-hover:scale-110 transition-transform" />
+              </div>
               <div>
-                <h4 className="font-medium text-foreground">Screenshot / Image</h4>
-                <p className="text-xs text-gray-400">Gemini Vision extracts tables</p>
+                <h4 className="font-black text-black uppercase tracking-tight">Screenshot / Image</h4>
+                <p className="font-bold text-sm text-gray-800">Gemini Vision extracts tables</p>
               </div>
             </button>
-            <button className="flex items-center gap-4 p-4 rounded-xl border border-border bg-card hover:bg-secondary hover:border-primary/50 transition-all text-left opacity-50 cursor-not-allowed">
-              <LinkIcon className="w-6 h-6 text-green-500" />
+            <button className="flex items-center gap-4 p-4 brutal-card bg-white hover:bg-secondary transition-all text-left opacity-50 cursor-not-allowed">
+              <div className="p-2 bg-gray-200 brutal-border text-black">
+                <LinkIcon className="w-6 h-6" />
+              </div>
               <div>
-                <h4 className="font-medium text-foreground">Google Sheets URL</h4>
-                <p className="text-xs text-gray-400">Coming soon</p>
+                <h4 className="font-black text-black uppercase tracking-tight">Google Sheets URL</h4>
+                <p className="font-bold text-sm text-gray-800">Coming soon</p>
               </div>
             </button>
             <button 
               onClick={handleSyntheticData}
               disabled={isProcessing}
-              className="flex items-center gap-4 p-4 rounded-xl border border-border bg-card hover:bg-secondary hover:border-primary/50 transition-all text-left group"
+              className="flex items-center gap-4 p-4 brutal-card bg-white hover:bg-accent transition-all text-left brutal-shadow-hover group"
             >
-              <Edit3 className="w-6 h-6 text-orange-400 group-hover:scale-110 transition-transform" />
+              <div className="p-2 bg-primary brutal-border shadow-[2px_2px_0_0_#000] text-black">
+                <Edit3 className="w-6 h-6 group-hover:scale-110 transition-transform" />
+              </div>
               <div>
-                <h4 className="font-medium text-foreground">Describe Problem</h4>
-                <p className="text-xs text-gray-400">Generate synthetic sample data</p>
+                <h4 className="font-black text-black uppercase tracking-tight">Describe Problem</h4>
+                <p className="font-bold text-sm text-gray-800">Generate synthetic sample data</p>
               </div>
             </button>
           </div>
         </div>
 
-        <div className="mt-8 pt-8 border-t border-border flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="text-sm text-gray-400">Select your expertise level:</div>
-          <div className="flex bg-secondary p-1 rounded-lg border border-border">
+        <div className="mt-12 pt-8 border-t-4 border-black flex flex-col md:flex-row items-center justify-between gap-6 bg-white p-6 brutal-shadow">
+          <div className="font-black text-lg uppercase text-black">Select your expertise level:</div>
+          <div className="flex flex-wrap gap-2">
             {['beginner', 'student', 'professional', 'researcher'].map(level => (
               <button 
                 key={level}
                 onClick={() => dispatch({ type: 'SET_USER_LEVEL', payload: level as any })}
-                className="px-4 py-1.5 text-sm rounded-md capitalize hover:bg-white/5 transition-colors focus:bg-primary focus:text-white"
+                className="px-4 py-2 brutal-btn bg-gray-100 hover:bg-secondary text-black focus:bg-primary focus:text-black focus:translate-y-1 focus:shadow-none"
               >
                 {level}
               </button>
