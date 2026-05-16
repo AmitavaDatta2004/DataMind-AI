@@ -53,6 +53,7 @@ export default function DataIntake() {
         }))
       }
     });
+    dispatch({ type: 'SET_WORKFLOW_STEP', payload: 'cleaning' });
     setIsProcessing(false);
   };
 

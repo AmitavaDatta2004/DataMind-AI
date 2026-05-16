@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion, useScroll, useTransform, useInView } from 'framer-motion';
 import {
@@ -85,7 +85,7 @@ const features = [
 // ─── STACKING STEPS ──────────────────────────────────────────────────────────
 // ONE tall container. Each card sticky top:0, naturally offset by i*100vh.
 // At scroll i*100vh, card i reaches top and sticks — permanently covering previous cards.
-function StackingSteps() {
+function StackingSteps({ onStepActive }: { onStepActive: (index: number) => void }) {
   return (
     <div style={{ height: `${(steps.length * 150) + 150}vh` }}>
       {steps.map((step, i) => {
@@ -97,8 +97,10 @@ function StackingSteps() {
         const isEven = i % 2 === 0;
 
         return (
-          <div
+          <motion.div
             key={i}
+            onViewportEnter={() => onStepActive(i + 1)}
+            viewport={{ margin: "-45% 0px -45% 0px" }} // Trigger when center of card is in center of viewport
             style={{
               position: 'sticky',
               top: '80px', 
@@ -113,61 +115,92 @@ function StackingSteps() {
               marginTop: i === 0 ? 0 : '50vh',
             }}
           >
-            {/* Ghost number */}
-            <div
+            {/* Ghost number (Animated) */}
+            <motion.div
+              initial={{ opacity: 0, x: isEven ? 100 : -100 }}
+              whileInView={{ opacity: 0.07, x: 0 }}
+              viewport={{ once: false, margin: "-10%" }}
               className="absolute select-none pointer-events-none font-black leading-none right-0 bottom-0 translate-x-1/4 translate-y-1/4"
-              style={{ color: step.accent, fontSize: '35vw', opacity: 0.07 }}
+              style={{ color: step.accent, fontSize: '35vw' }}
             >
               {step.number}
-            </div>
+            </motion.div>
 
             <div className="max-w-7xl mx-auto px-6 w-full grid grid-cols-1 lg:grid-cols-2 gap-12 items-center relative z-10">
 
-              {/* TEXT */}
-              <div className={isEven ? 'order-1' : 'order-1 lg:order-2'}>
-                <div
+              {/* TEXT SIDE (Animated) */}
+              <motion.div 
+                initial={{ opacity: 0, x: isEven ? -50 : 50 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: false, margin: "-20%" }}
+                transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                className={isEven ? 'order-1' : 'order-1 lg:order-2'}
+              >
+                <motion.div
+                  initial={{ scale: 0.8, rotate: -5 }}
+                  whileInView={{ scale: 1, rotate: 0 }}
+                  transition={{ type: "spring", damping: 12 }}
                   className="inline-block px-5 py-2 font-black text-sm tracking-[0.25em] mb-6 border-4 border-black"
                   style={{ backgroundColor: step.accent, color: '#000', boxShadow: '4px 4px 0 #000' }}
                 >
                   STEP {step.tag}
-                </div>
+                </motion.div>
+
                 <h2
                   className="font-black leading-none uppercase tracking-tighter mb-4"
                   style={{ color: textColor, fontSize: 'clamp(2.5rem, 6vw, 5rem)' }}
                 >
                   {step.title}
                 </h2>
+
                 <p className="text-xl font-black uppercase italic mb-6" style={{ color: subtitleColor }}>
                   {step.subtitle}
                 </p>
-                <div
+
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.2 }}
                   className="text-lg font-bold leading-snug mb-8 p-5 border-4 border-black bg-white"
                   style={{ color: '#000', boxShadow: '8px 8px 0 #000' }}
                 >
                   {step.description}
-                </div>
+                </motion.div>
+
                 <ul className="space-y-3">
                   {step.bullets.map((b, bi) => (
-                    <li key={bi} className="flex items-center gap-4 text-lg font-black uppercase" style={{ color: textColor }}>
+                    <motion.li 
+                      key={bi}
+                      initial={{ opacity: 0, x: -20 }}
+                      whileInView={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.3 + bi * 0.1 }}
+                      className="flex items-center gap-4 text-lg font-black uppercase" 
+                      style={{ color: textColor }}
+                    >
                       <span
                         className="w-9 h-9 shrink-0 flex items-center justify-center border-4 border-black font-black"
                         style={{ backgroundColor: step.accent, color: '#000', boxShadow: '3px 3px 0 #000' }}
                       >✓</span>
                       {b}
-                    </li>
+                    </motion.li>
                   ))}
                 </ul>
-              </div>
+              </motion.div>
 
-              {/* ICON */}
-              <div className={`flex items-center justify-center ${isEven ? 'order-2' : 'order-2 lg:order-1'}`}>
+              {/* ICON SIDE (Animated) */}
+              <motion.div 
+                initial={{ opacity: 0, scale: 0.5, rotate: isEven ? -20 : 20 }}
+                whileInView={{ opacity: 1, scale: 1, rotate: isEven ? 6 : -6 }}
+                viewport={{ once: false, margin: "-20%" }}
+                transition={{ type: "spring", bounce: 0.4, duration: 1 }}
+                className={`flex items-center justify-center ${isEven ? 'order-2' : 'order-2 lg:order-1'}`}
+              >
                 <div
                   className="relative border-[10px] border-black bg-white flex items-center justify-center"
                   style={{
                     width: 'clamp(200px, 28vw, 360px)',
                     height: 'clamp(200px, 28vw, 360px)',
                     boxShadow: '16px 16px 0 0 #000',
-                    transform: `rotate(${isEven ? 6 : -6}deg)`,
                   }}
                 >
                   <div
@@ -180,17 +213,35 @@ function StackingSteps() {
                     }}
                   />
                   <Icon strokeWidth={1.8} className="relative z-10" style={{ color: '#000', width: '55%', height: '55%' }} />
+                  
+                  {/* Decorative corner accents */}
+                  <div className="absolute -top-4 -left-4 w-8 h-8 bg-black" />
+                  <div className="absolute -bottom-4 -right-4 w-8 h-8 bg-black" />
                 </div>
-              </div>
 
+                {/* Floating decorative shapes */}
+                <motion.div
+                  animate={{ y: [0, -20, 0], rotate: [0, 10, 0] }}
+                  transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
+                  className="absolute -top-12 -right-12 w-24 h-24 border-4 border-black opacity-20 hidden lg:block"
+                  style={{ backgroundColor: step.accent }}
+                />
+                <motion.div
+                  animate={{ y: [0, 20, 0], rotate: [0, -10, 0] }}
+                  transition={{ repeat: Infinity, duration: 5, ease: "easeInOut", delay: 1 }}
+                  className="absolute -bottom-12 -left-12 w-32 h-32 rounded-full border-4 border-black opacity-20 hidden lg:block"
+                  style={{ backgroundColor: step.accent }}
+                />
+              </motion.div>
             </div>
-          </div>
+          </motion.div>
         );
       })}
 
       {/* ── FINAL STACK: FEATURES GRID ── */}
-      <section 
+      <motion.section 
         id="features" 
+        onViewportEnter={() => onStepActive(5)}
         className="sticky bg-white border-b-4 border-black py-24 px-6" 
         style={{ 
           top: '80px', 
@@ -220,16 +271,26 @@ function StackingSteps() {
               return (
                 <motion.div
                   key={i}
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
+                  initial={{ opacity: 0, scale: 0.5, y: 30 }}
+                  whileInView={{ opacity: 1, scale: 1, y: 0 }}
                   viewport={{ once: true, margin: '-40px' }}
-                  transition={{ delay: (i % 5) * 0.07 }}
-                  whileHover={{ y: -4, rotate: 1 }}
-                  className="p-5 border-4 border-black flex flex-col items-center text-center gap-3 cursor-default bg-white"
-                  style={{ color: '#000' }}
+                  transition={{ 
+                    delay: (i % 5) * 0.08,
+                    type: "spring",
+                    stiffness: 260,
+                    damping: 20
+                  }}
+                  whileHover={{ 
+                    y: -10, 
+                    rotate: (i % 2 === 0 ? 2 : -2),
+                    scale: 1.05,
+                    boxShadow: '12px 12px 0 0 #000'
+                  }}
+                  className="p-5 border-4 border-black flex flex-col items-center text-center gap-3 cursor-pointer bg-white transition-shadow"
+                  style={{ color: '#000', boxShadow: '4px 4px 0 0 #000' }}
                 >
-                  <div className="w-12 h-12 flex items-center justify-center border-2 border-black" style={{ backgroundColor: f.color }}>
-                    <Icon className="w-6 h-6 text-black" />
+                  <div className="w-14 h-14 flex items-center justify-center border-4 border-black mb-1" style={{ backgroundColor: f.color }}>
+                    <Icon className="w-7 h-7 text-black" strokeWidth={2.5} />
                   </div>
                   <span className="font-black text-xs uppercase tracking-tight leading-tight">{f.title}</span>
                 </motion.div>
@@ -237,7 +298,7 @@ function StackingSteps() {
             })}
           </div>
         </div>
-      </section>
+      </motion.section>
     </div>
   );
 }
@@ -246,6 +307,7 @@ function StackingSteps() {
 
 // ─── MAIN PAGE ────────────────────────────────────────────────────────────────
 export default function LandingPage() {
+  const [activeStep, setActiveStep] = useState(0);
   const heroRef = useRef(null);
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
 
@@ -368,9 +430,22 @@ export default function LandingPage() {
               How It Works
             </h2>
             <div className="hidden lg:flex gap-2">
-              {['01', '02', '03', '04'].map(n => (
-                <div key={n} className="w-8 h-8 border-2 border-white flex items-center justify-center font-black text-xs">{n}</div>
-              ))}
+              {['01', '02', '03', '04'].map((n, i) => {
+                const isActive = activeStep === (i + 1);
+                return (
+                  <motion.div 
+                    key={n} 
+                    animate={{ 
+                      scale: isActive ? 1.2 : 1,
+                      backgroundColor: isActive ? '#FFED66' : 'transparent',
+                      color: isActive ? '#000' : '#fff'
+                    }}
+                    className="w-8 h-8 border-2 border-white flex items-center justify-center font-black text-xs transition-colors"
+                  >
+                    {n}
+                  </motion.div>
+                );
+              })}
             </div>
           </div>
           
@@ -384,7 +459,7 @@ export default function LandingPage() {
         </div>
 
         {/* ── STACKING STEPS ── */}
-        <StackingSteps />
+        <StackingSteps onStepActive={setActiveStep} />
       </div>
 
 

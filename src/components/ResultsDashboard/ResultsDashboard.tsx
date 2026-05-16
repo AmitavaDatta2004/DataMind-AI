@@ -18,12 +18,16 @@ export default function ResultsDashboard() {
   const models = state.battleArena.models || [];
   const featureImp = state.analysis.featureImportance || [];
 
+  // Robust fallbacks to protect against undefined parameters
+  const winnerScore = winner ? (winner.score !== undefined ? winner.score : (winner.metrics?.accuracy ?? winner.metrics?.r2 ?? 0)) : 0;
+  const winnerTime = winner ? (winner.time !== undefined ? winner.time : (winner.metrics?.training_time ?? 0)) : 0;
+
   // Upset Logic
   const complexModels = ['Random Forest', 'XGBoost', 'Gradient Boosting'];
   const simpleModels = ['Logistic Regression', 'Linear Regression', 'Naive Bayes', 'Ridge Regression'];
   
-  const isUpset = winner && simpleModels.includes(winner.name) && models.some(m => complexModels.includes(m.name) && m.score < winner.score);
-  const isFailure = winner && winner.score < 0.70;
+  const isUpset = winner && simpleModels.includes(winner.name) && models.some(m => complexModels.includes(m.name) && (m.score ?? m.accuracy ?? 0) < winnerScore);
+  const isFailure = winner && winnerScore < 0.70;
 
   useEffect(() => {
     if (featureImp.length > 0 && winner) {
@@ -38,7 +42,7 @@ export default function ResultsDashboard() {
     setIsDiagnosing(true);
     try {
       const prompt = `
-        You are a Failure Mode Doctor in the ${state.problem.domain || 'general'} domain. The winning model (${winner?.name}) only achieved a score of ${(winner!.score * 100).toFixed(1)}%.
+        You are a Failure Mode Doctor in the ${state.problem.domain || 'general'} domain. The winning model (${winner?.name}) only achieved a score of ${(winnerScore * 100).toFixed(1)}%.
         The task was ${state.problem.taskType} predicting "${state.problem.targetColumn}".
         Provide a very brief 3-point bulleted list of probable root causes (e.g., overfitting, lack of features, noise) and prescriptions to fix it. Keep it under 100 words.
       `;
@@ -57,7 +61,7 @@ export default function ResultsDashboard() {
       const prompt = `
         You are an expert data scientist explaining results to a ${state.user.expertiseLevel} in the ${state.problem.domain || 'general'} domain.
         The task was ${state.problem.taskType} predicting "${state.problem.targetColumn}".
-        The winning model is ${winner?.name} with a score of ${(winner?.score * 100).toFixed(1)}%.
+        The winning model is ${winner?.name} with a score of ${(winnerScore * 100).toFixed(1)}%.
         Here is the feature importance data: ${JSON.stringify(featureImp)}
         
         Tell a story about what these features mean in the context of the ${state.problem.domain || 'general'} industry. Highlight the top 2 features and explain why they might be predictive in the real world. Provide 1 actionable business recommendation based on this. Keep it under 150 words.
@@ -77,7 +81,7 @@ export default function ResultsDashboard() {
     try {
       const prompt = `
         You are a What-If Scenario Simulator for the ${state.problem.domain || 'general'} domain.
-        The current model (${winner?.name}) predicts "${state.problem.targetColumn}" with ${(winner!.score * 100).toFixed(1)}% score.
+        The current model (${winner?.name}) predicts "${state.problem.targetColumn}" with ${(winnerScore * 100).toFixed(1)}% score.
         The user asks: "${whatIfInput}"
         
         Estimate the impact. Respond ONLY with a JSON object: {"scenario": "Brief restatement", "impact": "e.g. Accuracy drops by ~12%", "explanation": "Brief reason why"}
@@ -111,11 +115,11 @@ export default function ResultsDashboard() {
         </div>
         <div className="flex gap-6 text-center bg-white p-4 brutal-border shadow-[4px_4px_0_0_#000]">
           <div>
-            <div className="text-4xl font-black text-black">{(winner.score * 100).toFixed(1)}%</div>
+            <div className="text-4xl font-black text-black">{(winnerScore * 100).toFixed(1)}%</div>
             <div className="text-xs text-black font-bold uppercase tracking-wider mt-1">{state.problem.metric || 'Accuracy'}</div>
           </div>
           <div className="border-l-4 border-black pl-6">
-            <div className="text-4xl font-black text-black">{winner.time}s</div>
+            <div className="text-4xl font-black text-black">{winnerTime.toFixed(2)}s</div>
             <div className="text-xs text-black font-bold uppercase tracking-wider mt-1">Train Time</div>
           </div>
         </div>

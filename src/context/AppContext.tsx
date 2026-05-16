@@ -38,13 +38,24 @@ export interface AppState {
     winner: any | null;
     leaderboard: any[];
     isRunning: boolean;
+    code: string;
+    suggestedModels: string[];
+    currentModelIndex: number;
+    individualModelResults: Array<{
+      name: string;
+      metrics: Record<string, number>;
+      code: string;
+      status: 'pending' | 'training' | 'completed' | 'failed';
+    }>;
   };
   analysis: {
     featureImportance: any[];
     failureDiagnosis: any | null;
     scenarios: any[];
     insights: Record<string, any>;
+    transformations: string[];
   };
+  workflowStep: 'intake' | 'cleaning' | 'feature' | 'setup' | 'arena' | 'results';
   conversation: {
     messages: { role: 'user' | 'ai' | 'system', content: string }[];
     context: Record<string, any>;
@@ -77,14 +88,20 @@ const initialState: AppState = {
     results: [],
     winner: null,
     leaderboard: [],
-    isRunning: false
+    isRunning: false,
+    code: '',
+    suggestedModels: [],
+    currentModelIndex: -1,
+    individualModelResults: []
   },
   analysis: {
     featureImportance: [],
     failureDiagnosis: null,
     scenarios: [],
-    insights: {}
+    insights: {},
+    transformations: []
   },
+  workflowStep: 'intake',
   conversation: {
     messages: [],
     context: {}
@@ -99,6 +116,7 @@ type Action =
   | { type: 'SET_PROBLEM'; payload: Partial<ProblemState> }
   | { type: 'UPDATE_BATTLE_ARENA'; payload: Partial<AppState['battleArena']> }
   | { type: 'SET_ANALYSIS'; payload: Partial<AppState['analysis']> }
+  | { type: 'SET_WORKFLOW_STEP'; payload: AppState['workflowStep'] }
   | { type: 'ADD_MESSAGE'; payload: { role: 'user' | 'ai' | 'system', content: string } }
   | { type: 'RESET_STATE' };
 
@@ -114,6 +132,8 @@ function appReducer(state: AppState, action: Action): AppState {
       return { ...state, battleArena: { ...state.battleArena, ...action.payload } };
     case 'SET_ANALYSIS':
       return { ...state, analysis: { ...state.analysis, ...action.payload } };
+    case 'SET_WORKFLOW_STEP':
+      return { ...state, workflowStep: action.payload };
     case 'ADD_MESSAGE':
       return {
         ...state,

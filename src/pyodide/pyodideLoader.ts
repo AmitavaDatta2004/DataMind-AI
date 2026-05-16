@@ -40,7 +40,7 @@ export const loadPyodideEngine = async () => {
     console.log('Pyodide loaded. Installing packages...');
     
     // Install required scientific libraries
-    await pyodideInstance.loadPackage(['pandas', 'scikit-learn', 'numpy']);
+    await pyodideInstance.loadPackage(['pandas', 'scikit-learn', 'numpy', 'xgboost']);
     
     console.log('Python environment ready!');
     isPyodideLoading = false;

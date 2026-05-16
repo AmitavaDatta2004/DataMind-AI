@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAppContext } from '@/context/AppContext';
-import { Download, Code, FileText, Map, Sparkles, Database, ChevronRight, ChevronLeft, Loader2, Copy, Check } from 'lucide-react';
+import { Download, Code, FileText, Map, Sparkles, Database, ChevronRight, ChevronLeft, Loader2, Copy, Check, Terminal } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { routeAITask } from '@/ai/aiRouter';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
@@ -25,6 +25,194 @@ export default function ExportLearn() {
   const [currentCardIdx, setCurrentCardIdx] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [showCards, setShowCards] = useState(false);
+
+  const dataset = state.dataset.cleaned.length > 0 ? state.dataset.cleaned : state.dataset.raw;
+
+  const convertJSONToCSV = (arr: any[]) => {
+    if (!arr || arr.length === 0) return '';
+    const keys = Object.keys(arr[0]);
+    const csvRows = [
+      keys.join(','), // Header row
+      ...arr.map(row => 
+        keys.map(fieldName => {
+          const val = row[fieldName];
+          const escaped = ('' + (val !== null && val !== undefined ? val : '')).replace(/"/g, '""');
+          return `"${escaped}"`;
+        }).join(',')
+      )
+    ];
+    return csvRows.join('\n');
+  };
+
+  const handleDownloadCSV = () => {
+    const csvContent = convertJSONToCSV(dataset);
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "datamind_cleaned_dataset.csv";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleDownloadRequirements = () => {
+    const reqText = `pandas>=1.5.0\nnumpy>=1.22.0\nscikit-learn>=1.0.0\nxgboost>=1.6.0\nfastapi>=0.90.0\nuvicorn>=0.20.0\njoblib>=1.1.0\n`;
+    const blob = new Blob([reqText], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "requirements.txt";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleDownloadFastAPI = () => {
+    const target = state.problem.targetColumn || 'target';
+    const modelClass = selectedModel || state.battleArena.winner?.name || 'Random Forest';
+    
+    const apiCode = `# Production-ready FastAPI Deployment Server for ${modelClass}
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+import pandas as pd
+import numpy as np
+import joblib
+import uvicorn
+
+app = FastAPI(
+    title="DataMind AI Local Prediction API",
+    description="Locally deployed FastAPI serving predictions from trained ${modelClass}",
+    version="1.0.0"
+)
+
+# Load the trained model artifact
+try:
+    model = joblib.load("trained_model.joblib")
+    # Load label encoder if it exists
+    label_encoder = None
+    try:
+        label_encoder = joblib.load("label_encoder.joblib")
+    except:
+        pass
+except Exception as e:
+    print("Warning: Model artifact not found. Please train and save model first using pipeline.py.")
+    model = None
+
+# Health Check Endpoint
+@app.get("/")
+def health_check():
+    return {
+        "status": "healthy",
+        "model_loaded": model is not None,
+        "algorithm": "${modelClass}",
+        "task_type": "${state.problem.taskType}"
+    }
+
+# Input data schema template
+class PredictionRequest(BaseModel):
+    # Pass a dictionary of features
+    features: dict
+
+@app.post("/predict")
+def predict(request: PredictionRequest):
+    if model is None:
+        raise HTTPException(status_code=503, detail="Model artifact is not loaded on server.")
+    
+    try:
+        # Convert incoming features to pandas DataFrame
+        input_df = pd.DataFrame([request.features])
+        
+        # Exclude target if accidentally passed
+        if "${target}" in input_df.columns:
+            input_df = input_df.drop("${target}", axis=1)
+            
+        # Get raw prediction
+        prediction = model.predict(input_df)
+        
+        # Decode target label if classification and LabelEncoder is present
+        final_prediction = prediction[0]
+        if label_encoder is not None:
+            try:
+                final_prediction = label_encoder.inverse_transform(prediction)[0]
+            except:
+                pass
+                
+        return {
+            "prediction": float(final_prediction) if isinstance(final_prediction, (np.integer, np.floating)) else final_prediction,
+            "status": "success"
+        }
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Prediction failed: {str(e)}")
+
+if __name__ == "__main__":
+    uvicorn.run("app:app", host="127.0.0.1", port=8000, reload=True)
+`;
+    const blob = new Blob([apiCode], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "app.py";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleDownloadSetup = () => {
+    const setupText = `@echo off
+echo ===================================================
+echo   DataMind AI: Local Environment Setup Builder
+echo ===================================================
+echo.
+echo [1/4] Checking python installation...
+python --version >nul 2>&1
+if %errorlevel% neq 0 (
+    echo Error: Python is not installed or not in PATH. Please install Python.
+    pause
+    exit /b
+)
+
+echo [2/4] Creating virtual environment (.venv)...
+python -m venv .venv
+if %errorlevel% neq 0 (
+    echo Error: Failed to create virtual environment.
+    pause
+    exit /b
+)
+
+echo [3/4] Activating virtual environment and installing packages...
+call .venv\\Scripts\\activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+if %errorlevel% neq 0 (
+    echo Error: Package installation failed.
+    pause
+    exit /b
+)
+
+echo.
+echo ===================================================
+echo  Setup Completed Successfully!
+echo ===================================================
+echo.
+echo To run your local ML pipeline script:
+echo   > .venv\\Scripts\\activate
+echo   > python datamind_pipeline.py
+echo.
+echo To start your FastAPI inference prediction server:
+echo   > python app.py
+echo ===================================================
+pause
+`;
+    const blob = new Blob([setupText], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "setup.bat";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   const generatePDF = () => {
     setDownloading(true);
@@ -186,22 +374,103 @@ export default function ExportLearn() {
         </div>
 
         <div className="space-y-6 flex-grow">
+          {/* Executive PDF Report Card */}
           <button 
             onClick={generatePDF}
             disabled={downloading}
-            className="w-full flex items-center justify-between p-6 bg-white brutal-border shadow-[4px_4px_0_0_#000] hover:-translate-y-1 hover:shadow-[6px_6px_0_0_#000] transition-all group hover:bg-primary"
+            className="w-full flex items-center justify-between p-4 bg-red-50 brutal-border shadow-[4px_4px_0_0_#000] hover:-translate-y-1 hover:shadow-[6px_6px_0_0_#000] transition-all group"
           >
             <div className="flex items-center gap-4">
               <div className="p-3 bg-red-500 brutal-border text-black shadow-[2px_2px_0_0_#000]">
                 <FileText className="w-6 h-6" strokeWidth={3} />
               </div>
               <div className="text-left">
-                <div className="font-black text-black text-xl uppercase">Executive PDF Report</div>
-                <div className="font-bold text-black border-t-2 border-black pt-1">Includes metrics, charts, and AI insights</div>
+                <div className="font-black text-black text-lg uppercase">Executive PDF Report</div>
+                <div className="font-bold text-black text-xs border-t border-black mt-0.5 pt-0.5">Includes metrics, charts, and AI insights</div>
               </div>
             </div>
             <Download className="w-6 h-6 text-black" strokeWidth={3} />
           </button>
+
+          {/* NEW: Local deployment packages hub */}
+          <div className="pt-6 border-t-4 border-black mt-6">
+            <h4 className="font-black text-black text-xl uppercase flex items-center gap-2 mb-4 bg-accent inline-block px-4 py-2 brutal-shadow">
+              <Database className="w-6 h-6 text-black" strokeWidth={3} /> Local Deployment Hub
+            </h4>
+            <p className="text-sm font-bold text-gray-700 mb-4">
+              Download the complete pipeline assets to run training and serve predictions directly on your local machine.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Card 1: Cleaned Dataset */}
+              <div 
+                onClick={handleDownloadCSV}
+                className="p-4 bg-yellow-50 border-2 border-black shadow-[3px_3px_0_0_#000] hover:-translate-y-0.5 hover:shadow-[5px_5px_0_0_#000] transition-all cursor-pointer flex flex-col justify-between"
+              >
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="p-2 bg-yellow-400 border border-black shadow-[1px_1px_0_0_#000]">
+                    <Database className="w-5 h-5 text-black" strokeWidth={3} />
+                  </div>
+                  <span className="font-black text-sm uppercase text-black">Cleaned Data</span>
+                </div>
+                <p className="text-xs font-bold text-gray-700 mb-3">Refined, audited dataset with imputations saved (.csv)</p>
+                <span className="text-xs font-black uppercase text-black flex items-center gap-1 border-t border-black pt-2">
+                  Download Dataset <Download className="w-3.5 h-3.5" />
+                </span>
+              </div>
+
+              {/* Card 2: Requirements.txt */}
+              <div 
+                onClick={handleDownloadRequirements}
+                className="p-4 bg-teal-50 border-2 border-black shadow-[3px_3px_0_0_#000] hover:-translate-y-0.5 hover:shadow-[5px_5px_0_0_#000] transition-all cursor-pointer flex flex-col justify-between"
+              >
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="p-2 bg-teal-400 border border-black shadow-[1px_1px_0_0_#000]">
+                    <FileText className="w-5 h-5 text-black" strokeWidth={3} />
+                  </div>
+                  <span className="font-black text-sm uppercase text-black">Dependencies</span>
+                </div>
+                <p className="text-xs font-bold text-gray-700 mb-3">requirements.txt to pip install pandas, sklearn, xgboost...</p>
+                <span className="text-xs font-black uppercase text-black flex items-center gap-1 border-t border-black pt-2">
+                  Download Config <Download className="w-3.5 h-3.5" />
+                </span>
+              </div>
+
+              {/* Card 3: app.py API */}
+              <div 
+                onClick={handleDownloadFastAPI}
+                className="p-4 bg-blue-50 border-2 border-black shadow-[3px_3px_0_0_#000] hover:-translate-y-0.5 hover:shadow-[5px_5px_0_0_#000] transition-all cursor-pointer flex flex-col justify-between"
+              >
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="p-2 bg-blue-400 border border-black shadow-[1px_1px_0_0_#000]">
+                    <Code className="w-5 h-5 text-black" strokeWidth={3} />
+                  </div>
+                  <span className="font-black text-sm uppercase text-black">FastAPI app.py</span>
+                </div>
+                <p className="text-xs font-bold text-gray-700 mb-3">Python script exposing prediction POST api endpoints</p>
+                <span className="text-xs font-black uppercase text-black flex items-center gap-1 border-t border-black pt-2">
+                  Download API Server <Download className="w-3.5 h-3.5" />
+                </span>
+              </div>
+
+              {/* Card 4: setup.bat Script */}
+              <div 
+                onClick={handleDownloadSetup}
+                className="p-4 bg-orange-50 border-2 border-black shadow-[3px_3px_0_0_#000] hover:-translate-y-0.5 hover:shadow-[5px_5px_0_0_#000] transition-all cursor-pointer flex flex-col justify-between"
+              >
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="p-2 bg-orange-400 border border-black shadow-[1px_1px_0_0_#000]">
+                    <Terminal className="w-5 h-5 text-black" strokeWidth={3} />
+                  </div>
+                  <span className="font-black text-sm uppercase text-black">Local Setup script</span>
+                </div>
+                <p className="text-xs font-bold text-gray-700 mb-3">Automatic .venv creator and pip packages installer (.bat)</p>
+                <span className="text-xs font-black uppercase text-black flex items-center gap-1 border-t border-black pt-2">
+                  Download Setup Script <Download className="w-3.5 h-3.5" />
+                </span>
+              </div>
+            </div>
+          </div>
 
           <div className="pt-6 border-t-4 border-black mt-6">
             <h4 className="font-black text-black text-xl uppercase flex items-center gap-2 mb-4 bg-accent inline-block px-4 py-2 brutal-shadow">
@@ -273,7 +542,7 @@ export default function ExportLearn() {
                 </button>
               </div>
 
-              <div className="max-h-[300px] overflow-auto text-sm">
+            <div className="max-h-[300px] overflow-auto text-sm">
                 <SyntaxHighlighter 
                   language="python" 
                   style={
@@ -290,6 +559,40 @@ export default function ExportLearn() {
                 </SyntaxHighlighter>
               </div>
             </div>
+
+            {/* NEW: The Arena Winning Logic */}
+            {state.battleArena.code && (
+              <div className="mt-8 pt-8 border-t-4 border-black">
+                <h4 className="font-black text-black text-xl uppercase flex items-center gap-2 mb-4 bg-primary inline-block px-4 py-2 brutal-shadow">
+                  <Terminal className="w-6 h-6 text-black" strokeWidth={3} /> The Winning Arena Pipeline
+                </h4>
+                <p className="font-bold text-gray-800 mb-4">This is the raw logic executed in your browser during the battle tournament.</p>
+                
+                <div className="relative brutal-border bg-gray-900 shadow-[6px_6px_0_0_#000]">
+                  <div className="absolute top-2 right-2 flex items-center gap-2 z-20">
+                    <button 
+                      onClick={() => {
+                        navigator.clipboard.writeText(state.battleArena.code);
+                        setCopied(true);
+                        setTimeout(() => setCopied(false), 2000);
+                      }}
+                      className="p-2 bg-white/10 hover:bg-white/20 rounded-md text-white transition-colors"
+                    >
+                      {copied ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  <div className="max-h-[300px] overflow-auto text-xs font-mono">
+                    <SyntaxHighlighter 
+                      language="python" 
+                      style={vscDarkPlus}
+                      customStyle={{ margin: 0, padding: '1rem', background: 'transparent' }}
+                    >
+                      {state.battleArena.code}
+                    </SyntaxHighlighter>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

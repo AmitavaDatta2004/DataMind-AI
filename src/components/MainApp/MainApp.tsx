@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 import DataIntake from '@/components/DataIntake/DataIntake';
 import HealthDashboard from '@/components/HealthDashboard/HealthDashboard';
+import FeatureExtraction from '@/components/FeatureExtraction/FeatureExtraction';
 import ProblemSetup from '@/components/ProblemSetup/ProblemSetup';
 import BattleArena from '@/components/BattleArena/BattleArena';
 import ResultsDashboard from '@/components/ResultsDashboard/ResultsDashboard';
@@ -13,23 +14,22 @@ import ChatPanel from '@/components/ChatPanel/ChatPanel';
 import ExportLearn from '@/components/ExportLearn/ExportLearn';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+import { AppState } from '@/context/AppContext';
 
 export default function MainApp() {
-  const { state } = useAppContext();
+  const { state, dispatch } = useAppContext();
 
-  // Define the current step based on state
-  let currentStep = 0;
-  if (state.dataset.raw.length === 0) {
-    currentStep = 0; // Screen 1: Data Intake
-  } else if (state.dataset.healthScore === 0) {
-    currentStep = 1; // Screen 2: Health Dashboard
-  } else if (!state.problem.taskType) {
-    currentStep = 2; // Screen 3: Problem Setup
-  } else if (state.battleArena.models.length === 0 || state.battleArena.isRunning) {
-    currentStep = 3; // Screen 4: Battle Arena
-  } else if (state.battleArena.winner) {
-    currentStep = 4; // Screen 5: Results Dashboard
-  }
+  // Map workflow steps to screen indices
+  const stepMap: Record<AppState['workflowStep'], number> = {
+    'intake': 0,
+    'cleaning': 1,
+    'feature': 2,
+    'setup': 3,
+    'arena': 4,
+    'results': 5
+  };
+  
+  const currentStep = stepMap[state.workflowStep];
 
   // Allow manual override for demo purposes or navigation
   const [activeTab, setActiveTab] = useState<'results' | 'chat' | 'export'>('results');
@@ -47,6 +47,38 @@ export default function MainApp() {
           <span className="text-xs px-2 py-1 bg-primary text-black font-bold uppercase border-2 border-black hidden md:inline-block shadow-[2px_2px_0_0_#000]">
             Hackathon Edition
           </span>
+          <div className="hidden lg:flex items-center gap-2 ml-8">
+            {['intake', 'cleaning', 'feature', 'setup', 'arena', 'results'].map((step, idx) => {
+              const accessible = (
+                step === 'intake' ||
+                (step === 'cleaning' && state.dataset.raw.length > 0) ||
+                (step === 'feature' && state.dataset.raw.length > 0) ||
+                (step === 'setup' && state.dataset.raw.length > 0) ||
+                (step === 'arena' && state.dataset.raw.length > 0 && state.problem.taskType !== null) ||
+                (step === 'results' && state.battleArena.winner !== null)
+              );
+              const isActive = state.workflowStep === step;
+
+              return (
+                <React.Fragment key={step}>
+                  <button
+                    disabled={!accessible}
+                    onClick={() => dispatch({ type: 'SET_WORKFLOW_STEP', payload: step as any })}
+                    className={`text-[10px] font-black uppercase px-2 py-1 border-2 border-black transition-all ${
+                      isActive 
+                        ? 'bg-accent text-black -translate-y-0.5 shadow-[2px_2px_0_0_#000]' 
+                        : accessible 
+                          ? 'bg-white text-black hover:bg-gray-100 hover:-translate-y-0.5 hover:shadow-[2px_2px_0_0_#000]' 
+                          : 'bg-gray-100 text-gray-400 opacity-40 cursor-not-allowed'
+                    }`}
+                  >
+                    {idx + 1}. {step === 'feature' ? 'extraction' : step}
+                  </button>
+                  {idx < 5 && <div className="w-4 h-0.5 bg-black" />}
+                </React.Fragment>
+              );
+            })}
+          </div>
         </div>
         <div className="flex items-center gap-4 text-sm">
           <div className="flex flex-col text-right">
@@ -69,16 +101,21 @@ export default function MainApp() {
             </motion.div>
           )}
           {currentStep === 2 && (
+            <motion.div key="feature" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+              <FeatureExtraction />
+            </motion.div>
+          )}
+          {currentStep === 3 && (
             <motion.div key="setup" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
               <ProblemSetup />
             </motion.div>
           )}
-          {currentStep === 3 && (
+          {currentStep === 4 && (
             <motion.div key="arena" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
               <BattleArena />
             </motion.div>
           )}
-          {currentStep === 4 && (
+          {currentStep === 5 && (
             <motion.div key="results" className="flex flex-col h-full gap-6" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
               <div className="flex space-x-2 border-b-4 border-black pb-px">
                 {['results', 'chat', 'export'].map((tab) => (

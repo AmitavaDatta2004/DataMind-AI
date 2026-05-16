@@ -9,9 +9,22 @@ import { loadPyodideEngine } from './pyodideLoader';
 export const runMLTask = async (dataset: any[], pythonCode: string) => {
   const pyodide = await loadPyodideEngine();
   
+  // Dynamic loading of common ML libraries if AI decides to use them
+  if (pythonCode.includes('import xgboost') || pythonCode.includes('from xgboost')) {
+    await pyodide.loadPackage('xgboost');
+  }
+  
   try {
+    // Check if the dataset is large (e.g., > 5000 rows) and sample to ensure fast, stable browser execution
+    let processedDataset = dataset;
+    if (dataset.length > 5000) {
+      console.log(`[WASM Execution] Large dataset detected (${dataset.length} rows). Auto-sampling to 5000 rows for browser performance.`);
+      // Random representative sampling
+      processedDataset = [...dataset].sort(() => 0.5 - Math.random()).slice(0, 5000);
+    }
+
     // Expose the JSON dataset to Python via window object or pyodide globals
-    (window as any).currentDataset = JSON.stringify(dataset);
+    (window as any).currentDataset = JSON.stringify(processedDataset);
 
     // Python wrapper to load data, run user code, and return JSON string
     const fullCode = `
@@ -29,7 +42,7 @@ df = pd.read_json(data_str)
 ml_results = {}
 
 # Execute the provided user code
-${pythonCode.split('\\n').map(line => '    ' + line).join('\\n')}
+${pythonCode}
 
 # Return as JSON string
 json.dumps(ml_results)
