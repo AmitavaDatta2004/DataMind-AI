@@ -36,6 +36,17 @@ const steps = [
   },
   {
     number: '03',
+    title: 'AI Feature Extraction',
+    subtitle: 'De-noise your dataset with AI Auditor.',
+    bg: '#80E080',
+    accent: '#FF5E5B',
+    icon: Brain,
+    description: 'Our intelligent AI Column Auditor scans dataset features to flag row identifiers (IDs, keys), zero-variance columns, or redundant elements. It deselects high-noise items automatically, letting you toggle them manually to keep training fast and pristine.',
+    bullets: ['Automated Noise Audit', 'Pre-configured Drop Selection', 'Pruned CSV Dataset Pipeline'],
+    tag: 'EXTRACTION',
+  },
+  {
+    number: '04',
     title: 'Models Fight Each Other',
     subtitle: 'May the best algorithm win.',
     bg: '#FF5E5B',
@@ -46,46 +57,47 @@ const steps = [
     tag: 'ARENA',
   },
   {
-    number: '04',
-    title: 'AI Tells the Story',
-    subtitle: 'Results in plain English, not equations.',
+    number: '05',
+    title: 'Local Deployment Hub',
+    subtitle: 'Bring your pipeline to production.',
     bg: '#0f172a',
     accent: '#FFED66',
     icon: Sparkles,
-    description: 'The winning model\'s results are narrated in plain English, tailored to your expertise level (Beginner to Researcher). Export a PDF report, download the Python pipeline in 3 styles, or quiz yourself with AI flashcards.',
-    bullets: ['Feature Importance Storyteller', '3-Style Python Code Export', 'Interactive Concept Flashcards'],
-    tag: 'RESULTS',
+    description: 'Download the refined dataset as CSV, pip dependencies via requirements.txt, and a fully functional FastAPI local production server. Execute setup.bat locally to automatically build virtual environments and launch uvicorn instantly!',
+    bullets: ['FastAPI Production Predict Server', 'Auto-build Setup Batch Scripts', 'Executive Reports & Flashcards'],
+    tag: 'DEPLOYMENT',
   },
 ];
 
 // ─── FEATURES GRID ───────────────────────────────────────────────────────────
 const features = [
-  { icon: Database, title: 'Universal Intake', color: '#FFED66' },
-  { icon: Eye, title: 'Vision Analytics', color: '#00CECB' },
-  { icon: Bot, title: 'Synthetic Data Gen', color: '#FF5E5B' },
-  { icon: LineChart, title: 'Health Scoring', color: '#FFED66' },
-  { icon: MessageSquare, title: 'NL Problem Setup', color: '#00CECB' },
-  { icon: Shield, title: 'Ambiguity Resolver', color: '#FF5E5B' },
-  { icon: Zap, title: 'Auto Tournament', color: '#FFED66' },
-  { icon: Layers, title: 'Live Leaderboard', color: '#00CECB' },
-  { icon: Sparkles, title: 'Upset Alert', color: '#FF5E5B' },
-  { icon: Brain, title: 'Persona Engine', color: '#FFED66' },
-  { icon: Code, title: 'Domain Adaptation', color: '#00CECB' },
-  { icon: LineChart, title: 'What-If Simulator', color: '#FF5E5B' },
-  { icon: Sparkles, title: 'Feature Storyteller', color: '#FFED66' },
-  { icon: CheckCircle, title: 'Failure Doctor', color: '#00CECB' },
-  { icon: Database, title: 'Session Memory', color: '#FF5E5B' },
-  { icon: MessageSquare, title: 'Analysis Chat', color: '#FFED66' },
-  { icon: FileText, title: 'PDF Reports', color: '#00CECB' },
-  { icon: Code, title: 'Code Export ×3', color: '#FF5E5B' },
-  { icon: MapIcon, title: 'Learning Roadmap', color: '#FFED66' },
-  { icon: BookOpen, title: 'Concept Flashcards', color: '#00CECB' },
+  { icon: Database, title: 'Universal Intake', color: '#FFED66', description: 'Upload any tabular data in standard formats like CSV, Excel spreadsheets, or JSON arrays with zero friction.' },
+  { icon: Eye, title: 'Vision Analytics', color: '#00CECB', description: 'Take a screenshot of a table or chart, and our Gemini Vision model automatically digitizes the pixel data into a structured data frame.' },
+  { icon: Bot, title: 'Synthetic Data Gen', color: '#FF5E5B', description: 'No data? No problem. Describe your business scenario or model goals in plain English, and our AI constructs a high-fidelity synthetic training set.' },
+  { icon: LineChart, title: 'Health Scoring', color: '#FFED66', description: 'Receive an instantaneous quality audit score from 0 to 100 diagnosing missing columns, duplicates, datatype mismatches, and structural flaws.' },
+  { icon: MessageSquare, title: 'NL Problem Setup', color: '#00CECB', description: 'Set up complex modeling objectives by simply chatting with our natural language target selector and objective compiler.' },
+  { icon: Shield, title: 'Ambiguity Resolver', color: '#FF5E5B', description: 'When data goals are unclear, our resolver stops and interviews you with exactly 3 clarifying questions to configure target features correctly.' },
+  { icon: Zap, title: 'Auto Tournament', color: '#FFED66', description: 'Watch a high-speed sequential ML championship compiled in your browser using WASM. Watch models like Random Forest and XGBoost compete.' },
+  { icon: Layers, title: 'Live Leaderboard', color: '#00CECB', description: 'Real-time updates of accuracy, log-loss, runtime duration, and ROC-AUC metrics as Pyodide trains models on the fly in your browser sandbox.' },
+  { icon: Sparkles, title: 'Upset Alert', color: '#FF5E5B', description: 'Intelligent variance analyzer that flags when a simpler baseline model out-performs more complex ensemble algorithms.' },
+  { icon: Brain, title: 'Persona Engine', color: '#FFED66', description: 'Tailor the entire application\'s terminology, reports, and code comments to match your expertise level, from Student to PhD Researcher.' },
+  { icon: Code, title: 'Domain Adaptation', color: '#00CECB', description: 'Context-aware optimization that configures preprocessing encoders and parameters depending on your data\'s business domain.' },
+  { icon: LineChart, title: 'What-If Simulator', color: '#FF5E5B', description: 'An interactive dashboard playground letting you tweak feature inputs manually and watch predicted outcomes update instantly in real time.' },
+  { icon: Sparkles, title: 'Feature Storyteller', color: '#FFED66', description: 'Translates abstract ML parameters, coefficients, and Shapley values into clear, plain English narratives to explain feature importance.' },
+  { icon: CheckCircle, title: 'Failure Doctor', color: '#00CECB', description: 'Automatic diagnostics panel that points out potential data leakage, severe class imbalances, and over-fitting hazards.' },
+  { icon: Database, title: 'Session Memory', color: '#FF5E5B', description: 'Local state sync that persists your uploaded datasets, pipeline stages, and trained models so you never lose progress.' },
+  { icon: MessageSquare, title: 'Analysis Chat', color: '#FFED66', description: 'Interact with an on-demand AI co-pilot chat module to ask questions about your model, training runs, or dataset profiles.' },
+  { icon: FileText, title: 'PDF Reports', color: '#00CECB', description: 'Download clean, comprehensive, offline PDF executive summaries containing key metrics, charts, and strategic AI recommendations.' },
+  { icon: Code, title: 'Code Export ×3', color: '#FF5E5B', description: 'Generate pristine production-ready Python pipelines in three different styles: Clean, Tutorial-rich, or Production-engineered.' },
+  { icon: MapIcon, title: 'Learning Roadmap', color: '#FFED66', description: 'A tailored, weekly curriculum designed to build your skills based on your selected domain, model results, and expertise level.' },
+  { icon: BookOpen, title: 'Concept Flashcards', color: '#00CECB', description: 'Test your machine learning knowledge with interactive, AI-generated flashcards based on the winning algorithm\'s mathematical foundations.' },
 ];
 
 // ─── STACKING STEPS ──────────────────────────────────────────────────────────
 // ONE tall container. Each card sticky top:0, naturally offset by i*100vh.
 // At scroll i*100vh, card i reaches top and sticks — permanently covering previous cards.
 function StackingSteps({ onStepActive }: { onStepActive: (index: number) => void }) {
+  const [selectedFeature, setSelectedFeature] = useState<any>(null);
   return (
     <div style={{ height: `${(steps.length * 150) + 150}vh` }}>
       {steps.map((step, i) => {
@@ -94,11 +106,13 @@ function StackingSteps({ onStepActive }: { onStepActive: (index: number) => void
         const isRed  = step.bg === '#FF5E5B';
         const textColor     = isDark ? '#FFFFFF' : '#000000';
         const subtitleColor = isDark ? '#FFED66' : isRed ? '#FFED66' : '#FF5E5B';
+        const accentTextColor = (step.accent === '#0f172a' || step.accent === '#000000') ? '#FFFFFF' : '#000000';
         const isEven = i % 2 === 0;
 
         return (
           <motion.div
             key={i}
+            id={`step-card-${i + 1}`}
             onViewportEnter={() => onStepActive(i + 1)}
             viewport={{ margin: "-45% 0px -45% 0px" }} // Trigger when center of card is in center of viewport
             style={{
@@ -141,7 +155,7 @@ function StackingSteps({ onStepActive }: { onStepActive: (index: number) => void
                   whileInView={{ scale: 1, rotate: 0 }}
                   transition={{ type: "spring", damping: 12 }}
                   className="inline-block px-5 py-2 font-black text-sm tracking-[0.25em] mb-6 border-4 border-black"
-                  style={{ backgroundColor: step.accent, color: '#000', boxShadow: '4px 4px 0 #000' }}
+                  style={{ backgroundColor: step.accent, color: accentTextColor, boxShadow: '4px 4px 0 #000' }}
                 >
                   STEP {step.tag}
                 </motion.div>
@@ -179,7 +193,7 @@ function StackingSteps({ onStepActive }: { onStepActive: (index: number) => void
                     >
                       <span
                         className="w-9 h-9 shrink-0 flex items-center justify-center border-4 border-black font-black"
-                        style={{ backgroundColor: step.accent, color: '#000', boxShadow: '3px 3px 0 #000' }}
+                        style={{ backgroundColor: step.accent, color: accentTextColor, boxShadow: '3px 3px 0 #000' }}
                       >✓</span>
                       {b}
                     </motion.li>
@@ -241,11 +255,11 @@ function StackingSteps({ onStepActive }: { onStepActive: (index: number) => void
       {/* ── FINAL STACK: FEATURES GRID ── */}
       <motion.section 
         id="features" 
-        onViewportEnter={() => onStepActive(5)}
+        onViewportEnter={() => onStepActive(6)}
         className="sticky bg-white border-b-4 border-black py-24 px-6" 
         style={{ 
-          top: '80px', 
-          zIndex: 50, 
+          top: 0, 
+          zIndex: 110, 
           marginTop: '50vh', 
           minHeight: '100vh',
           boxShadow: '0 -24px 80px rgba(0,0,0,0.45)' 
@@ -257,12 +271,12 @@ function StackingSteps({ onStepActive }: { onStepActive: (index: number) => void
               initial={{ opacity: 0, rotate: -3 }}
               whileInView={{ opacity: 1, rotate: -1 }}
               viewport={{ once: true }}
-              className="inline-block bg-secondary text-black px-8 py-4 border-4 border-black font-black text-4xl md:text-5xl uppercase mb-4"
+              className="inline-block bg-secondary text-black px-8 py-4 border-4 border-black font-black text-3xl md:text-5xl uppercase mb-4"
               style={{ boxShadow: '8px 8px 0 #000' }}
             >
-              All 20 Features
+              Platform Capabilities &amp; Architecture
             </motion.div>
-            <p className="text-xl font-bold mt-4" style={{ color: '#000' }}>Powered by Gemini Flash &amp; Pyodide WebAssembly</p>
+            <p className="text-xl font-bold mt-4" style={{ color: '#000' }}>Powered by Gemini Flash &amp; Pyodide WebAssembly. Click any capability to view details.</p>
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
@@ -274,6 +288,7 @@ function StackingSteps({ onStepActive }: { onStepActive: (index: number) => void
                   initial={{ opacity: 0, scale: 0.5, y: 30 }}
                   whileInView={{ opacity: 1, scale: 1, y: 0 }}
                   viewport={{ once: true, margin: '-40px' }}
+                  onClick={() => setSelectedFeature(f)}
                   transition={{ 
                     delay: (i % 5) * 0.08,
                     type: "spring",
@@ -299,6 +314,55 @@ function StackingSteps({ onStepActive }: { onStepActive: (index: number) => void
           </div>
         </div>
       </motion.section>
+
+      {/* Feature Detail Modal */}
+      {selectedFeature && (
+        <div className="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <motion.div 
+            initial={{ scale: 0.9, y: 20, opacity: 0 }}
+            animate={{ scale: 1, y: 0, opacity: 1 }}
+            className="bg-white border-4 border-black p-8 max-w-md w-full relative brutal-shadow text-black"
+            style={{ boxShadow: '12px 12px 0 0 #000' }}
+          >
+            {/* Close Button */}
+            <button 
+              onClick={() => setSelectedFeature(null)}
+              className="absolute -top-4 -right-4 w-10 h-10 bg-red-500 text-white font-black text-xl border-4 border-black shadow-[3px_3px_0_0_#000] hover:-translate-y-0.5 hover:shadow-[5px_5px_0_0_#000] active:translate-y-0 transition-all flex items-center justify-center cursor-pointer"
+            >
+              ×
+            </button>
+
+            {/* Feature Header */}
+            <div className="flex items-center gap-4 mb-6 pb-4 border-b-4 border-black">
+              <div 
+                className="w-16 h-16 flex items-center justify-center border-4 border-black shadow-[3px_3px_0_0_#000]"
+                style={{ backgroundColor: selectedFeature.color }}
+              >
+                <selectedFeature.icon className="w-8 h-8 text-black" strokeWidth={2.5} />
+              </div>
+              <div className="text-left">
+                <span className="text-[10px] font-black uppercase text-accent tracking-widest bg-black px-2 py-0.5 text-white">Engine Feature</span>
+                <h3 className="text-xl font-black uppercase tracking-tight text-black mt-1">
+                  {selectedFeature.title}
+                </h3>
+              </div>
+            </div>
+
+            {/* Feature Description */}
+            <p className="text-base font-bold leading-relaxed text-gray-800 mb-8 border-4 border-black p-4 bg-gray-50 shadow-[4px_4px_0_0_#000] text-left">
+              {selectedFeature.description}
+            </p>
+
+            {/* Modal Actions */}
+            <button 
+              onClick={() => setSelectedFeature(null)}
+              className="w-full bg-accent text-black font-black uppercase py-4 border-4 border-black shadow-[4px_4px_0_0_#000] hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#000] active:translate-y-0 transition-all text-sm tracking-widest cursor-pointer"
+            >
+              GOT IT! CLOSE →
+            </button>
+          </motion.div>
+        </div>
+      )}
     </div>
   );
 }
@@ -310,6 +374,40 @@ export default function LandingPage() {
   const [activeStep, setActiveStep] = useState(0);
   const heroRef = useRef(null);
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
+
+  React.useEffect(() => {
+    const handleScroll = () => {
+      const stepElements = [1, 2, 3, 4, 5].map(idx => document.getElementById(`step-card-${idx}`));
+      const featuresElement = document.getElementById("features");
+      
+      if (featuresElement) {
+        const rect = featuresElement.getBoundingClientRect();
+        if (rect.top <= 95) {
+          setActiveStep(6);
+          return;
+        }
+      }
+      
+      for (let i = 5; i >= 1; i--) {
+        const el = stepElements[i - 1];
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          if (rect.top <= 95) {
+            setActiveStep(i);
+            return;
+          }
+        }
+      }
+      
+      setActiveStep(0);
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    // Run initial check
+    setTimeout(handleScroll, 100);
+    
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   const yHero = useTransform(scrollYProgress, [0, 1], [0, 200]);
   const yBox1 = useTransform(scrollYProgress, [0, 1], [0, -300]);
@@ -423,37 +521,65 @@ export default function LandingPage() {
         {/* "HOW IT WORKS" DIVIDER becomes sticky navbar */}
         <div 
           id="how-it-works" 
-          className="sticky top-0 z-[100] bg-black text-white h-[80px] px-6 flex items-center justify-between border-b-4 border-black gap-4"
+          className="sticky top-0 z-[100] bg-black text-white h-[85px] px-6 flex items-center justify-between border-b-4 border-black gap-4 shadow-[0_4px_30px_rgba(0,0,0,0.4)]"
         >
           <div className="flex items-center gap-6">
-            <h2 className="text-2xl md:text-3xl font-black uppercase tracking-tighter">
+            <h2 className="text-2xl md:text-3xl font-black uppercase tracking-tighter text-primary">
               How It Works
             </h2>
-            <div className="hidden lg:flex gap-2">
-              {['01', '02', '03', '04'].map((n, i) => {
+            <div className="hidden lg:flex items-center gap-3 relative">
+              {['01', '02', '03', '04', '05'].map((n, i) => {
                 const isActive = activeStep === (i + 1);
                 return (
-                  <motion.div 
-                    key={n} 
+                  <motion.button 
+                    key={n}
+                    onClick={() => {
+                      const el = document.getElementById(`step-card-${i + 1}`);
+                      if (el) {
+                        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }
+                    }}
+                    whileHover={{ scale: 1.25, rotate: i % 2 === 0 ? 5 : -5 }}
                     animate={{ 
                       scale: isActive ? 1.2 : 1,
-                      backgroundColor: isActive ? '#FFED66' : 'transparent',
-                      color: isActive ? '#000' : '#fff'
+                      backgroundColor: isActive ? '#FFED66' : 'rgba(255,255,255,0.1)',
+                      color: isActive ? '#000' : '#fff',
+                      borderColor: isActive ? '#FFED66' : '#fff',
+                      boxShadow: isActive ? '3px 3px 0 #FF5E5B' : '0px 0px 0 transparent'
                     }}
-                    className="w-8 h-8 border-2 border-white flex items-center justify-center font-black text-xs transition-colors"
+                    className="w-10 h-10 border-2 flex items-center justify-center font-black text-sm transition-all cursor-pointer brutal-shadow"
                   >
                     {n}
-                  </motion.div>
+                  </motion.button>
                 );
               })}
             </div>
           </div>
           
-          <p className="hidden md:block text-sm font-bold text-accent max-w-md line-clamp-1">
-            4 steps from raw data to published insights
-          </p>
+          {/* Dynamic Active Step Indicator Text Ticker */}
+          <div className="hidden md:flex flex-col items-center justify-center overflow-hidden h-[50px] flex-1 px-4 max-w-sm">
+            <motion.div
+              key={activeStep}
+              initial={{ y: 25, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: -25, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 300, damping: 20 }}
+              className="text-center"
+            >
+              <span className="text-xs font-black uppercase tracking-widest text-accent">Active Stage</span>
+              <h4 className="text-sm font-black uppercase tracking-tight text-white mt-0.5">
+                {activeStep === 1 && "📥 Data Intake Matrix"}
+                {activeStep === 2 && "🩺 Quality Audit & Health"}
+                {activeStep === 3 && "🧬 Intelligent Column Audit"}
+                {activeStep === 4 && "⚔️ Scikit ML Tournament"}
+                {activeStep === 5 && "⚡ FastAPI production app"}
+                {activeStep === 6 && "🚀 Core Intelligence Deck"}
+                {!activeStep && "⚙️ Core AutoML Pipeline"}
+              </h4>
+            </motion.div>
+          </div>
 
-          <Link href="/app" className="bg-primary text-black px-4 py-2 border-2 border-black font-black uppercase text-xs hover:-translate-y-0.5 transition-transform shadow-[2px_2px_0_0_#fff]">
+          <Link href="/app" className="bg-primary text-black px-5 py-3 border-4 border-black font-black uppercase text-xs hover:-translate-y-1 hover:shadow-[4px_4px_0_0_#fff] active:translate-y-0 transition-all shadow-[2px_2px_0_0_#fff]">
             Launch App →
           </Link>
         </div>
