@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { useAppContext } from '@/context/AppContext';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, ScatterChart, Scatter, ZAxis } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, ScatterChart, Scatter, ZAxis, Cell } from 'recharts';
 import { ChartBar, Grid3X3, Database, HelpCircle, ArrowRight, Table, Lightbulb, TrendingUp, AlertTriangle } from 'lucide-react';
 
 export default function EDAPanel() {
@@ -152,6 +152,55 @@ export default function EDAPanel() {
     }
   }, [selectedCol, data]);
 
+  // Compute Box Plot Five-Number Summary
+  const boxPlotData = useMemo(() => {
+    if (!selectedCol || data.length === 0) return null;
+    const values = data.map(d => d[selectedCol]).filter(v => v !== null && v !== undefined && v !== '');
+    const isNum = values.every(v => typeof v === 'number' || !isNaN(Number(v)));
+    if (!isNum || values.length === 0) return null;
+
+    const sorted = values.map(v => Number(v)).sort((a, b) => a - b);
+    const n = sorted.length;
+
+    const getPercentile = (p: number) => {
+      const pos = (n - 1) * p;
+      const base = Math.floor(pos);
+      const rest = pos - base;
+      if (sorted[base + 1] !== undefined) {
+        return sorted[base] + rest * (sorted[base + 1] - sorted[base]);
+      } else {
+        return sorted[base];
+      }
+    };
+
+    const minVal = sorted[0];
+    const maxVal = sorted[n - 1];
+    const q1 = getPercentile(0.25);
+    const median = getPercentile(0.5);
+    const q3 = getPercentile(0.75);
+    const iqr = q3 - q1;
+    
+    const lowerWhiskerBound = q1 - 1.5 * iqr;
+    const upperWhiskerBound = q3 + 1.5 * iqr;
+
+    const lowerWhisker = Math.max(minVal, lowerWhiskerBound);
+    const upperWhisker = Math.min(maxVal, upperWhiskerBound);
+
+    const outliers = sorted.filter(v => v < lowerWhisker || v > upperWhisker);
+
+    return {
+      min: minVal,
+      max: maxVal,
+      q1,
+      median,
+      q3,
+      iqr,
+      lowerWhisker,
+      upperWhisker,
+      outliers
+    };
+  }, [selectedCol, data]);
+
   // Numeric column list for correlations
   const numericColumns = useMemo(() => {
     if (data.length === 0) return [];
@@ -208,13 +257,41 @@ export default function EDAPanel() {
   // Bivariate Scatter Plot data
   const scatterData = useMemo(() => {
     if (!scatterX || !scatterY || data.length === 0) return [];
+    const targetCol = state.problem.targetColumn;
     return data
       .map(d => ({
         x: Number(d[scatterX]),
         y: Number(d[scatterY]),
+        targetVal: targetCol ? d[targetCol] : undefined,
       }))
       .filter(p => !isNaN(p.x) && !isNaN(p.y));
-  }, [scatterX, scatterY, data]);
+  }, [scatterX, scatterY, data, state.problem.targetColumn]);
+
+  // Color mapping for target classes
+  const classColors = useMemo(() => {
+    const targetCol = state.problem.targetColumn;
+    if (!targetCol || data.length === 0) return {};
+    const uniqueClasses = Array.from(new Set(
+      data.map(d => d[targetCol]).filter(v => v !== null && v !== undefined && v !== '')
+    ));
+    const palette = [
+      '#00CECB', // Cyan
+      '#FF5E5B', // Red
+      '#FFED66', // Yellow
+      '#A1E887', // Green
+      '#D81159', // Magenta
+      '#FFB7C5', // Pink
+      '#8F2D56', // Purple
+      '#218380', // Teal
+      '#FBB13C', // Orange
+      '#73D2DE'  // Sky Blue
+    ];
+    const mapping: Record<string, string> = {};
+    uniqueClasses.forEach((cls, idx) => {
+      mapping[String(cls)] = palette[idx % palette.length];
+    });
+    return mapping;
+  }, [data, state.problem.targetColumn]);
 
   // Compute correlation value for scatter plot
   const scatterCorrelation = useMemo(() => {
@@ -562,6 +639,148 @@ export default function EDAPanel() {
                 </div>
               </div>
 
+              {/* Box Plot Card */}
+              {stats && stats.type === 'Numeric' && boxPlotData && (
+                <div className="brutal-card p-6 bg-white flex flex-col border-4 border-black shadow-[4px_4px_0_0_#000]">
+                  <h3 className="text-sm font-black text-black uppercase mb-4 flex items-center gap-2 border-b-2 border-black pb-2">
+                    <ChartBar className="w-4 h-4 text-black" strokeWidth={2.5} />
+                    Box Plot & Five-Number Summary
+                  </h3>
+                  
+                  {(() => {
+                    const minVal = boxPlotData.min;
+                    const maxVal = boxPlotData.max;
+                    const range = maxVal - minVal;
+                    const pad = range * 0.08 || 1.0;
+                    const dataMin = minVal - pad;
+                    const dataMax = maxVal + pad;
+                    const toX = (val: number) => {
+                      const pct = (val - dataMin) / (dataMax - dataMin);
+                      return 30 + pct * 440; // Map to [30, 470] inside 500px viewBox
+                    };
+
+                    return (
+                      <div className="flex flex-col md:flex-row items-center gap-6">
+                        {/* Horizontal Box Plot SVG */}
+                        <div className="w-full md:w-3/5">
+                          <svg width="100%" height="90" className="overflow-visible" viewBox="0 0 500 90">
+                            {/* Whisker line */}
+                            <line 
+                              x1={toX(boxPlotData.lowerWhisker)} 
+                              y1="35" 
+                              x2={toX(boxPlotData.upperWhisker)} 
+                              y2="35" 
+                              stroke="black" 
+                              strokeWidth="2.5" 
+                              strokeDasharray="4 4"
+                            />
+                            
+                            {/* Lower Whisker cap */}
+                            <line 
+                              x1={toX(boxPlotData.lowerWhisker)} 
+                              y1="20" 
+                              x2={toX(boxPlotData.lowerWhisker)} 
+                              y2="50" 
+                              stroke="black" 
+                              strokeWidth="3" 
+                            />
+                            
+                            {/* Upper Whisker cap */}
+                            <line 
+                              x1={toX(boxPlotData.upperWhisker)} 
+                              y1="20" 
+                              x2={toX(boxPlotData.upperWhisker)} 
+                              y2="50" 
+                              stroke="black" 
+                              strokeWidth="3" 
+                            />
+
+                            {/* Interquartile Range Box */}
+                            <rect 
+                              x={toX(boxPlotData.q1)} 
+                              y="10" 
+                              width={Math.max(2, toX(boxPlotData.q3) - toX(boxPlotData.q1))} 
+                              height="50" 
+                              fill="#FFED66" 
+                              stroke="black" 
+                              strokeWidth="3" 
+                            />
+
+                            {/* Median line */}
+                            <line 
+                              x1={toX(boxPlotData.median)} 
+                              y1="10" 
+                              x2={toX(boxPlotData.median)} 
+                              y2="60" 
+                              stroke="black" 
+                              strokeWidth="4" 
+                            />
+
+                            {/* Outliers */}
+                            {boxPlotData.outliers.map((val, idx) => (
+                              <circle 
+                                key={idx} 
+                                cx={toX(val)} 
+                                cy="35" 
+                                r="5.5" 
+                                fill="#FF5E5B" 
+                                stroke="black" 
+                                strokeWidth="2" 
+                              />
+                            ))}
+
+                            {/* Labels axis */}
+                            <g className="text-[10px] font-black" fill="black">
+                              <text x={toX(boxPlotData.min)} y="78" textAnchor="middle">{boxPlotData.min.toFixed(2)}</text>
+                              <text x={toX(boxPlotData.q1)} y="8" textAnchor="middle">{boxPlotData.q1.toFixed(2)}</text>
+                              <text x={toX(boxPlotData.median)} y="78" textAnchor="middle">{boxPlotData.median.toFixed(2)} (Med)</text>
+                              <text x={toX(boxPlotData.q3)} y="8" textAnchor="middle">{boxPlotData.q3.toFixed(2)}</text>
+                              <text x={toX(boxPlotData.max)} y="78" textAnchor="middle">{boxPlotData.max.toFixed(2)}</text>
+                            </g>
+                          </svg>
+                        </div>
+
+                        {/* Numeric Stats Readout */}
+                        <div className="w-full md:w-2/5 grid grid-cols-2 gap-2 text-[10px] font-black text-black">
+                          <div className="bg-gray-50 p-2 border-2 border-black shadow-[1px_1px_0_0_#000]">
+                            <span className="text-gray-500 block uppercase">Min Value</span>
+                            <span className="text-xs">{boxPlotData.min.toFixed(3)}</span>
+                          </div>
+                          <div className="bg-gray-50 p-2 border-2 border-black shadow-[1px_1px_0_0_#000]">
+                            <span className="text-gray-500 block uppercase">Max Value</span>
+                            <span className="text-xs">{boxPlotData.max.toFixed(3)}</span>
+                          </div>
+                          <div className="bg-gray-50 p-2 border-2 border-black shadow-[1px_1px_0_0_#000]">
+                            <span className="text-gray-500 block uppercase">Q1 (25th %)</span>
+                            <span className="text-xs">{boxPlotData.q1.toFixed(3)}</span>
+                          </div>
+                          <div className="bg-gray-50 p-2 border-2 border-black shadow-[1px_1px_0_0_#000]">
+                            <span className="text-gray-500 block uppercase">Q3 (75th %)</span>
+                            <span className="text-xs">{boxPlotData.q3.toFixed(3)}</span>
+                          </div>
+                          <div className="bg-primary/20 p-2 border-2 border-black shadow-[2px_2px_0_0_#000] col-span-2 flex justify-between items-center">
+                            <div>
+                              <span className="text-gray-600 block uppercase">Median (50th %)</span>
+                              <span className="text-xs font-black">{boxPlotData.median.toFixed(3)}</span>
+                            </div>
+                            <div className="text-right">
+                              <span className="text-gray-600 block uppercase">IQR Range</span>
+                              <span className="text-xs font-black">{boxPlotData.iqr.toFixed(3)}</span>
+                            </div>
+                          </div>
+                          {boxPlotData.outliers.length > 0 && (
+                            <div className="bg-red-50 p-2 border-2 border-red-500 col-span-2 text-red-700">
+                              <span className="block font-black uppercase text-[9px]">Outliers Detected</span>
+                              <span>{boxPlotData.outliers.length} points exceed whisker limits.</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
+
               {/* Column Insights Card */}
               <div className="brutal-card p-6 bg-white border-4 border-black shadow-[4px_4px_0_0_#000] relative overflow-hidden">
                 <div className="absolute top-0 right-0 bg-primary border-l-4 border-b-4 border-black px-4 py-1.5 font-black uppercase text-[10px] tracking-wider flex items-center gap-1.5 shadow-sm">
@@ -707,13 +926,26 @@ export default function EDAPanel() {
 
             <div className="lg:col-span-8 flex flex-col gap-6 animate-in slide-in-from-right-4 duration-300">
               {/* Bivariate Point Map Plot */}
-              <div className="brutal-card p-6 bg-white flex flex-col h-[320px]">
-                <h3 className="text-sm font-black text-black uppercase mb-4 flex items-center gap-2 border-b-2 border-black pb-2">
-                  <ChartBar className="w-4 h-4 text-black" />
-                  Bivariate Point Map Plot
-                </h3>
+              <div className="brutal-card p-6 bg-white flex flex-col min-h-[380px]">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b-2 border-black pb-2 mb-4">
+                  <h3 className="text-sm font-black text-black uppercase flex items-center gap-2">
+                    <ChartBar className="w-4 h-4 text-black" />
+                    Bivariate Point Map Plot
+                  </h3>
+                  {state.problem.targetColumn && Object.keys(classColors).length > 0 && (
+                    <div className="flex flex-wrap gap-2.5 p-1.5 bg-gray-50 border border-black text-[10px] font-black uppercase">
+                      <span className="text-gray-500 mr-1">Target ({state.problem.targetColumn}):</span>
+                      {Object.entries(classColors).map(([cls, color]) => (
+                        <div key={cls} className="flex items-center gap-1">
+                          <span className="w-3.5 h-3.5 border border-black" style={{ backgroundColor: color }} />
+                          <span className="text-black">{cls}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
                 
-                <div className="flex-grow w-full">
+                <div className="flex-grow w-full h-[260px]">
                   {scatterData.length > 0 ? (
                     <ResponsiveContainer width="100%" height="100%">
                       <ScatterChart margin={{ top: 10, right: 20, left: -20, bottom: 20 }}>
@@ -736,7 +968,13 @@ export default function EDAPanel() {
                           cursor={{ strokeDasharray: '3 3', stroke: '#000000' }}
                           contentStyle={{ backgroundColor: '#ffffff', border: '2px solid black', fontFamily: 'monospace', fontWeight: 'bold' }} 
                         />
-                        <Scatter name={`${scatterX} vs ${scatterY}`} data={scatterData} fill="#00CECB" stroke="#000000" strokeWidth={1} />
+                        <Scatter name={`${scatterX} vs ${scatterY}`} data={scatterData} stroke="#000000" strokeWidth={1}>
+                          {scatterData.map((entry, idx) => {
+                            const valStr = entry.targetVal !== undefined ? String(entry.targetVal) : '';
+                            const color = classColors[valStr] || '#00CECB';
+                            return <Cell key={`cell-${idx}`} fill={color} />;
+                          })}
+                        </Scatter>
                       </ScatterChart>
                     </ResponsiveContainer>
                   ) : (

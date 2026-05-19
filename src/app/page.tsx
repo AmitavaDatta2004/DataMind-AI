@@ -715,7 +715,7 @@ export default function LandingPage() {
       {/* ── FOOTER ───────────────────────────────────────────────────────── */}
       <footer className="bg-white border-t-4 border-black py-8 px-6 flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="font-black text-xl uppercase">🧠 DataMind AI</div>
-        <div className="font-bold text-sm text-gray-600 uppercase tracking-widest">Built for Hackathons · Powered by AI · Runs in Your Browser</div>
+        <div className="font-bold text-sm text-gray-600 uppercase tracking-widest">Powered by AI · Runs in Your Browser</div>
         <Link href="/app" className="bg-secondary text-black px-6 py-3 border-4 border-black font-black uppercase text-sm hover:-translate-y-1 transition-transform" style={{ boxShadow: '4px 4px 0 #000' }}>
           Open App →
         </Link>

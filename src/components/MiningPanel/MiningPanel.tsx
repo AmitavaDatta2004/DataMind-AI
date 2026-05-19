@@ -4,7 +4,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useAppContext } from '@/context/AppContext';
 import { runMLTask } from '@/pyodide/mlRunner';
 import { ScatterChart, Scatter, XAxis, YAxis, ZAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
-import { Cpu, ShieldAlert, Layers, ArrowRight, Loader2, Database, HelpCircle } from 'lucide-react';
+import { Cpu, ShieldAlert, Layers, ArrowRight, Loader2, Database, HelpCircle, Lightbulb } from 'lucide-react';
 
 export default function MiningPanel() {
   const { state, dispatch } = useAppContext();
@@ -106,6 +106,7 @@ ml_results = {
     setIsMining(true);
     try {
       const colString = JSON.stringify(numericColumns);
+      const target = state.problem.targetColumn || '';
       const pythonCode = `
 import pandas as pd
 import numpy as np
@@ -124,6 +125,12 @@ pca = PCA(n_components=2)
 transformed = pca.fit_transform(X_scaled)
 
 results_df = pd.DataFrame(transformed, columns=["pc1", "pc2"])
+
+# Include target column if present
+target_col = "${target}"
+if target_col and target_col in df.columns:
+    results_df["targetVal"] = df.loc[X.index, target_col].values
+
 points = results_df.to_dict(orient="records")
 variance = pca.explained_variance_ratio_.tolist()
 
@@ -164,6 +171,98 @@ ml_results = {
 
   // Color palette for clusters
   const clusterColors = ['#FF5E5B', '#00CECB', '#FFED66', '#A1E887', '#E5A4CB'];
+
+  // Color mapping for target classes (PCA)
+  const classColors = useMemo(() => {
+    const targetCol = state.problem.targetColumn;
+    if (!targetCol || dataset.length === 0) return {};
+    const uniqueClasses = Array.from(new Set(
+      dataset.map(d => d[targetCol]).filter(v => v !== null && v !== undefined && v !== '')
+    ));
+    const palette = [
+      '#00CECB', // Cyan
+      '#FF5E5B', // Red
+      '#FFED66', // Yellow
+      '#A1E887', // Green
+      '#D81159', // Magenta
+      '#FFB7C5', // Pink
+      '#8F2D56', // Purple
+      '#218380', // Teal
+      '#FBB13C', // Orange
+      '#73D2DE'  // Sky Blue
+    ];
+    const mapping: Record<string, string> = {};
+    uniqueClasses.forEach((cls, idx) => {
+      mapping[String(cls)] = palette[idx % palette.length];
+    });
+    return mapping;
+  }, [dataset, state.problem.targetColumn]);
+
+  // Compute dynamic K-Means Clustering insights
+  const kmeansInsights = useMemo(() => {
+    if (clusterData.length === 0 || !kmeansX || !kmeansY) return [];
+
+    const insights: string[] = [];
+    const counts: Record<number, number> = {};
+    clusterData.forEach(p => {
+      counts[p.cluster] = (counts[p.cluster] || 0) + 1;
+    });
+
+    const total = clusterData.length;
+    const sizes = Object.entries(counts).map(([cluster, cnt]) => ({
+      cluster: Number(cluster) + 1,
+      count: cnt,
+      percentage: (cnt / total) * 100
+    }));
+
+    insights.push(`💡 K-Means successfully partitioned points on: **${kmeansX.toUpperCase()}** and **${kmeansY.toUpperCase()}**.`);
+    
+    // Check balance
+    const maxPercent = Math.max(...sizes.map(s => s.percentage));
+    const minPercent = Math.min(...sizes.map(s => s.percentage));
+    const ratio = maxPercent / (minPercent || 1);
+
+    if (ratio > 3) {
+      insights.push(`⚠️ Significant cluster imbalance detected! The largest cluster contains ${maxPercent.toFixed(1)}% of rows, while the smallest holds only ${minPercent.toFixed(1)}%. This might represent sparse outliers or highly concentrated regions.`);
+    } else {
+      insights.push(`✅ Well-balanced cluster partitions found! Clusters are distributed relatively evenly (largest: ${maxPercent.toFixed(1)}%, smallest: ${minPercent.toFixed(1)}%), suggesting distinct sub-groups.`);
+    }
+
+    // Centroid placement
+    if (centroids.length > 0) {
+      insights.push(`ℹ️ Central coordinates resolved at: ${centroids.map((c, i) => `Cluster ${i + 1} (${c.x.toFixed(2)}, ${c.y.toFixed(2)})`).join(', ')}.`);
+    }
+
+    return insights;
+  }, [clusterData, centroids, kmeansX, kmeansY]);
+
+  // Compute dynamic PCA insights
+  const pcaInsights = useMemo(() => {
+    if (pcaData.length === 0 || explainedVariance.length < 2) return [];
+
+    const insights: string[] = [];
+    const pc1Pct = explainedVariance[0] * 100;
+    const pc2Pct = explainedVariance[1] * 100;
+    const totalVariance = pc1Pct + pc2Pct;
+
+    insights.push(`💡 Projecting all ${numericColumns.length} numeric columns down to 2 principal component dimensions.`);
+
+    if (totalVariance >= 80) {
+      insights.push(`✅ High information retention! PC1 and PC2 retain **${totalVariance.toFixed(1)}%** of the total dataset variance. Visual separation is highly representative of true multi-dimensional density.`);
+    } else if (totalVariance >= 60) {
+      insights.push(`ℹ️ Moderate information retention (**${totalVariance.toFixed(1)}%** variance kept). The dataset has several orthogonal dimensions of variance, meaning some nuances are lost in 2D projection.`);
+    } else {
+      insights.push(`⚠️ Low variance capture (**${totalVariance.toFixed(1)}%**). Your features are highly independent, indicating high dimensionality. Linear combinations in 2D represent less than half of the total dataset information.`);
+    }
+
+    if (state.problem.targetColumn) {
+      insights.push(`💡 Color coding is active for target class **${state.problem.targetColumn.toUpperCase()}**. Distinct class separation in the map suggests a model will easily learn decision boundaries.`);
+    } else {
+      insights.push(`ℹ️ Set a target variable in Task Setup to observe class separations on the 2D Principal Component map.`);
+    }
+
+    return insights;
+  }, [pcaData, explainedVariance, numericColumns, state.problem.targetColumn]);
 
   if (dataset.length === 0) {
     return (
@@ -276,11 +375,35 @@ ml_results = {
                   </div>
                 </div>
               </div>
+
+              {/* K-Means Insights Card */}
+              {clusterData.length > 0 && kmeansInsights.length > 0 && (
+                <div className="brutal-card p-6 bg-white border-4 border-black shadow-[4px_4px_0_0_#000] relative overflow-hidden animate-in slide-in-from-bottom-2 duration-300">
+                  <div className="absolute top-0 right-0 bg-primary border-l-4 border-b-4 border-black px-4 py-1.5 font-black uppercase text-[10px] tracking-wider flex items-center gap-1.5 shadow-sm">
+                    <Lightbulb className="w-3.5 h-3.5 text-black" /> Mining Agent
+                  </div>
+                  <h3 className="text-sm font-black text-black uppercase mb-4 flex items-center gap-2 border-b-2 border-black pb-2">
+                    🧠 Cluster Insights
+                  </h3>
+                  <div className="space-y-2.5">
+                    {kmeansInsights.map((insight, idx) => (
+                      <div key={idx} className="flex items-start gap-3 p-3 bg-gray-50 border-2 border-black shadow-[2px_2px_0_0_#000] text-xs font-bold leading-relaxed text-black">
+                        <div className="mt-0.5">{insight.includes('⚠️') ? '⚠️' : insight.includes('✅') ? '✅' : insight.includes('ℹ️') ? 'ℹ️' : '💡'}</div>
+                        <p>
+                          {insight.replace(/^[⚠️✅💡ℹ️]\s*/, '').split(/\*\*/).map((part, i) => 
+                            i % 2 === 1 ? <strong key={i} className="font-black text-black">{part}</strong> : part
+                          )}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Scatter Map Plot */}
             <div className="lg:col-span-8">
-              <div className="brutal-card p-6 bg-white h-[450px] flex flex-col">
+              <div className="brutal-card p-6 bg-white h-[600px] flex flex-col">
                 <h3 className="text-sm font-black text-black uppercase mb-4 flex items-center justify-between border-b-2 border-black pb-2">
                   <span>🧬 K-Means Unsupervised Scatter Map</span>
                   {isMining && <span className="text-xs bg-red-400 border border-black px-2 py-0.5 font-black animate-pulse">Running KMeans...</span>}
@@ -356,15 +479,52 @@ ml_results = {
                   </div>
                 )}
               </div>
+
+              {/* PCA Insights Card */}
+              {pcaData.length > 0 && pcaInsights.length > 0 && (
+                <div className="brutal-card p-6 bg-white border-4 border-black shadow-[4px_4px_0_0_#000] relative overflow-hidden animate-in slide-in-from-bottom-2 duration-300">
+                  <div className="absolute top-0 right-0 bg-primary border-l-4 border-b-4 border-black px-4 py-1.5 font-black uppercase text-[10px] tracking-wider flex items-center gap-1.5 shadow-sm">
+                    <Lightbulb className="w-3.5 h-3.5 text-black" /> Mining Agent
+                  </div>
+                  <h3 className="text-sm font-black text-black uppercase mb-4 flex items-center gap-2 border-b-2 border-black pb-2">
+                    🧠 Projection Insights
+                  </h3>
+                  <div className="space-y-2.5">
+                    {pcaInsights.map((insight, idx) => (
+                      <div key={idx} className="flex items-start gap-3 p-3 bg-gray-50 border-2 border-black shadow-[2px_2px_0_0_#000] text-xs font-bold leading-relaxed text-black">
+                        <div className="mt-0.5">{insight.includes('⚠️') ? '⚠️' : insight.includes('✅') ? '✅' : insight.includes('ℹ️') ? 'ℹ️' : '💡'}</div>
+                        <p>
+                          {insight.replace(/^[⚠️✅💡ℹ️]\s*/, '').split(/\*\*/).map((part, i) => 
+                            i % 2 === 1 ? <strong key={i} className="font-black text-black">{part}</strong> : part
+                          )}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* PCA Scatter Plot */}
             <div className="lg:col-span-8">
-              <div className="brutal-card p-6 bg-white h-[450px] flex flex-col">
-                <h3 className="text-sm font-black text-black uppercase mb-4 flex items-center justify-between border-b-2 border-black pb-2">
-                  <span>📊 2D Principal Component Projection Map (PC1 vs PC2)</span>
-                  {isMining && <span className="text-xs bg-red-400 border border-black px-2 py-0.5 font-black animate-pulse">Running PCA...</span>}
-                </h3>
+              <div className="brutal-card p-6 bg-white h-[600px] flex flex-col">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b-2 border-black pb-2 mb-4">
+                  <h3 className="text-sm font-black text-black uppercase flex items-center gap-2">
+                    <span>📊 2D Principal Component Projection Map (PC1 vs PC2)</span>
+                    {isMining && <span className="text-xs bg-red-400 border border-black px-2 py-0.5 font-black animate-pulse">Running PCA...</span>}
+                  </h3>
+                  {state.problem.targetColumn && Object.keys(classColors).length > 0 && (
+                    <div className="flex flex-wrap gap-2.5 p-1.5 bg-gray-50 border border-black text-[10px] font-black uppercase">
+                      <span className="text-gray-500 mr-1">Target ({state.problem.targetColumn}):</span>
+                      {Object.entries(classColors).map(([cls, color]) => (
+                        <div key={cls} className="flex items-center gap-1">
+                          <span className="w-3.5 h-3.5 border border-black" style={{ backgroundColor: color }} />
+                          <span className="text-black">{cls}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
 
                 <div className="flex-grow w-full">
                   {isMining ? (
@@ -382,7 +542,13 @@ ml_results = {
                           cursor={{ strokeDasharray: '3 3', stroke: '#000000' }}
                           contentStyle={{ backgroundColor: '#ffffff', border: '2px solid black', fontFamily: 'monospace', fontWeight: 'bold' }}
                         />
-                        <Scatter name="Projection Map" data={pcaData} fill="#00CECB" stroke="#000000" strokeWidth={1} />
+                        <Scatter name="Projection Map" data={pcaData} stroke="#000000" strokeWidth={1}>
+                          {pcaData.map((entry, idx) => {
+                            const valStr = entry.targetVal !== undefined ? String(entry.targetVal) : '';
+                            const color = classColors[valStr] || '#00CECB';
+                            return <Cell key={`cell-${idx}`} fill={color} />;
+                          })}
+                        </Scatter>
                       </ScatterChart>
                     </ResponsiveContainer>
                   ) : (

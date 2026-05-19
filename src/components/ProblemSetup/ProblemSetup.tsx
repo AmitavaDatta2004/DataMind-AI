@@ -15,13 +15,38 @@ export default function ProblemSetup() {
   const { state, dispatch } = useAppContext();
   const [description, setDescription] = useState(state.problem.userDescription || '');
   const [isDetecting, setIsDetecting] = useState(false);
-  const [recommendedTasks, setRecommendedTasks] = useState<RecommendedTask[]>([]);
-  const [selectedTask, setSelectedTask] = useState<RecommendedTask | null>(null);
+
+  const initialTaskType = (state.problem.taskType === 'regression' || state.problem.taskType === 'classification')
+    ? state.problem.taskType
+    : 'classification';
 
   // Custom manual configuration overrides
-  const [isManual, setIsManual] = useState(false);
-  const [selectedTaskType, setSelectedTaskType] = useState<'classification' | 'regression'>('classification');
-  const [selectedTargetColumn, setSelectedTargetColumn] = useState('');
+  const [isManual, setIsManual] = useState(state.problem.targetColumn !== null);
+  const [selectedTaskType, setSelectedTaskType] = useState<'classification' | 'regression'>(initialTaskType);
+  const [selectedTargetColumn, setSelectedTargetColumn] = useState(state.problem.targetColumn || '');
+
+  const [recommendedTasks, setRecommendedTasks] = useState<RecommendedTask[]>(
+    state.problem.targetColumn
+      ? [
+          {
+            title: "Locked Objective",
+            description: state.problem.userDescription || '',
+            targetColumn: state.problem.targetColumn,
+            taskType: initialTaskType
+          }
+        ]
+      : []
+  );
+  const [selectedTask, setSelectedTask] = useState<RecommendedTask | null>(
+    state.problem.targetColumn
+      ? {
+          title: "Locked Objective",
+          description: state.problem.userDescription || '',
+          targetColumn: state.problem.targetColumn,
+          taskType: initialTaskType
+        }
+      : null
+  );
 
   const getSensibleDefaultTarget = (columns: string[]): string => {
     if (columns.length === 0) return '';

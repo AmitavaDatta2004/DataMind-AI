@@ -52,20 +52,17 @@ export default function MainApp() {
           <div className="text-3xl font-black uppercase tracking-tight text-black">
             🧠 DATAMIND AI
           </div>
-          <span className="text-xs px-2 py-1 bg-primary text-black font-bold uppercase border-2 border-black hidden md:inline-block shadow-[2px_2px_0_0_#000]">
-            Hackathon Edition
-          </span>
           <div className="hidden lg:flex items-center gap-2 ml-8">
             {['intake', 'setup', 'cleaning', 'eda', 'mining', 'feature', 'bracket', 'arena', 'results'].map((step, idx) => {
               const accessible = (
                 step === 'intake' ||
                 (step === 'setup' && state.dataset.raw.length > 0) ||
-                (step === 'cleaning' && state.dataset.raw.length > 0) ||
-                (step === 'eda' && state.dataset.raw.length > 0) ||
-                (step === 'mining' && state.dataset.raw.length > 0) ||
-                (step === 'feature' && state.dataset.raw.length > 0) ||
-                (step === 'bracket' && state.dataset.raw.length > 0 && state.problem.taskType !== null) ||
-                (step === 'arena' && state.dataset.raw.length > 0 && state.problem.taskType !== null && state.battleArena.suggestedModels.length > 0) ||
+                (step === 'cleaning' && state.problem.taskType !== null) ||
+                (step === 'eda' && state.problem.taskType !== null) ||
+                (step === 'mining' && state.problem.taskType !== null) ||
+                (step === 'feature' && state.problem.taskType !== null) ||
+                (step === 'bracket' && state.problem.taskType !== null) ||
+                (step === 'arena' && state.problem.taskType !== null && state.battleArena.suggestedModels.length > 0) ||
                 (step === 'results' && state.battleArena.winner !== null)
               );
               const isActive = state.workflowStep === step;

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useAppContext } from '@/context/AppContext';
 import { CheckCircle2, AlertTriangle, XCircle, ArrowRight, Loader2, Play, Table as TableIcon, Sparkles, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -13,6 +13,24 @@ export default function HealthDashboard() {
   const [cleaningStatus, setCleaningStatus] = useState('');
   const [showData, setShowData] = useState(true);
   const [showCompareModal, setShowCompareModal] = useState(false);
+
+  const [pageSize, setPageSize] = useState<number | 'all'>(10);
+  const [currentPage, setCurrentPage] = useState<number>(0);
+
+  const currentDataset = ds.cleaned.length > 0 ? ds.cleaned : ds.raw;
+  const totalRows = currentDataset.length;
+  const effectivePageSize = pageSize === 'all' ? totalRows : pageSize;
+  const totalPages = Math.ceil(totalRows / (effectivePageSize || 10));
+
+  const pagedRows = useMemo(() => {
+    if (pageSize === 'all') return currentDataset;
+    const startIdx = currentPage * pageSize;
+    return currentDataset.slice(startIdx, startIdx + pageSize);
+  }, [currentDataset, pageSize, currentPage]);
+
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [pageSize, ds.raw.length, ds.cleaned.length]);
 
   let healthColor = 'text-green-500';
   if (score < 60) healthColor = 'text-red-500';
@@ -253,19 +271,62 @@ ml_results['cleaned_data'] = df.to_dict(orient='records')
             className="overflow-hidden"
           >
             <div className="brutal-card bg-white overflow-x-auto p-0 border-t-4 border-black">
-              <div className="p-4 border-b-4 border-black bg-secondary flex justify-between items-center">
+              <div className="p-4 border-b-4 border-black bg-secondary flex flex-col sm:flex-row justify-between items-center gap-3">
                 <h3 className="text-xl font-black text-black uppercase flex items-center gap-2">
                   <TableIcon className="w-6 h-6" />
                   Dataset Preview
                 </h3>
-                <span className="text-xs font-bold uppercase bg-white px-2 py-1 border-2 border-black">
-                  Showing first 10 rows
-                </span>
+                
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] font-black uppercase text-gray-700">Rows to Show:</span>
+                    <select
+                      value={pageSize}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPageSize(val === 'all' ? 'all' : Number(val));
+                      }}
+                      className="bg-white border-2 border-black p-1 text-xs font-black uppercase cursor-pointer focus:outline-none"
+                    >
+                      <option value={10}>10</option>
+                      <option value={25}>25</option>
+                      <option value={50}>50</option>
+                      <option value={100}>100</option>
+                      <option value="all">All ({totalRows})</option>
+                    </select>
+                  </div>
+
+                  {pageSize !== 'all' && totalPages > 1 && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setCurrentPage(prev => Math.max(0, prev - 1))}
+                        disabled={currentPage === 0}
+                        className="px-2 py-1 bg-white border-2 border-black text-xs font-black uppercase disabled:opacity-40 disabled:cursor-not-allowed hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer"
+                      >
+                        Prev
+                      </button>
+                      <span className="text-xs font-black uppercase">
+                        {currentPage + 1} / {totalPages}
+                      </span>
+                      <button
+                        onClick={() => setCurrentPage(prev => Math.min(totalPages - 1, prev + 1))}
+                        disabled={currentPage === totalPages - 1}
+                        className="px-2 py-1 bg-white border-2 border-black text-xs font-black uppercase disabled:opacity-40 disabled:cursor-not-allowed hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  )}
+
+                  <span className="text-xs font-bold uppercase bg-white px-2 py-1 border-2 border-black">
+                    Total: {totalRows} Rows
+                  </span>
+                </div>
               </div>
               <table className="w-full text-left border-collapse">
                 <thead className="bg-gray-100 border-b-4 border-black">
                   <tr>
-                    {(ds.cleaned.length > 0 ? ds.cleaned : ds.raw).slice(0, 1).map((row) => 
+                    {currentDataset.slice(0, 1).map((row) => 
                       Object.keys(row).map(col => (
                         <th key={col} className="p-4 text-sm font-black uppercase tracking-tight border-r-2 border-black last:border-0">{col}</th>
                       ))
@@ -273,7 +334,7 @@ ml_results['cleaned_data'] = df.to_dict(orient='records')
                   </tr>
                 </thead>
                 <tbody>
-                  {(ds.cleaned.length > 0 ? ds.cleaned : ds.raw).slice(0, 10).map((row, i) => (
+                  {pagedRows.map((row, i) => (
                     <tr key={i} className="border-b-2 border-black last:border-0 hover:bg-primary/10">
                       {Object.values(row).map((val: any, j) => (
                         <td key={j} className="p-4 text-sm font-bold text-gray-800 border-r-2 border-black last:border-0 truncate max-w-[200px]">

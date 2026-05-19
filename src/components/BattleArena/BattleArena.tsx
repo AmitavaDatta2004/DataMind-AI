@@ -7,11 +7,32 @@ import { runMLTask } from '@/pyodide/mlRunner';
 
 export default function BattleArena() {
   const { state, dispatch } = useAppContext();
-  const [logs, setLogs] = useState<string[]>(['Arena initialized. Ready for tournament selection.']);
+  const [phase, setPhase] = useState<'idle' | 'suggesting' | 'training' | 'complete'>(
+    state.battleArena.winner ? 'complete' : 'idle'
+  );
+  const [logs, setLogs] = useState<string[]>(
+    state.battleArena.winner
+      ? [
+          'Arena initialized.',
+          `> Loaded tournament winner: ${state.battleArena.winner.name.toUpperCase()}`,
+          `> Final Score: ${(state.battleArena.winner.metrics.accuracy || state.battleArena.winner.metrics.r2 || 0).toFixed(4)}`,
+          `> Individual model runs cached and preserved.`
+        ]
+      : ['Arena initialized. Ready for tournament selection.']
+  );
   const [isSuggesting, setIsSuggesting] = useState(false);
   const [currentCode, setCurrentCode] = useState<string>('');
-  const [phase, setPhase] = useState<'idle' | 'suggesting' | 'training' | 'complete'>('idle');
-  const [selectedModelIdx, setSelectedModelIdx] = useState<number | null>(null);
+  
+  const getInitialWinnerIdx = () => {
+    if (!state.battleArena.suggestedModels || state.battleArena.suggestedModels.length === 0) return null;
+    if (state.battleArena.winner) {
+      const idx = state.battleArena.suggestedModels.findIndex(m => m === state.battleArena.winner?.name);
+      return idx !== -1 ? idx : 0;
+    }
+    return 0;
+  };
+
+  const [selectedModelIdx, setSelectedModelIdx] = useState<number | null>(getInitialWinnerIdx());
 
   const selectedModelName = selectedModelIdx !== null ? state.battleArena.suggestedModels[selectedModelIdx] : null;
   const selectedResult = state.battleArena.individualModelResults.find(r => r.name === selectedModelName);
