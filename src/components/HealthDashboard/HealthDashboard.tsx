@@ -112,7 +112,13 @@ ml_results['cleaned_data'] = df.to_dict(orient='records')
       }
     } catch (err: any) {
       console.error(err);
-      alert(`Cleaning failed: ${err.message || 'Unknown error'}. Please try again.`);
+      dispatch({
+        type: 'ADD_TOAST',
+        payload: {
+          type: 'error',
+          message: `Data cleaning failed: ${err.message || 'Unknown error'}. Please try again.`
+        }
+      });
     } finally {
       setIsCleaning(false);
       setCleaningStatus('');
@@ -120,7 +126,7 @@ ml_results['cleaned_data'] = df.to_dict(orient='records')
   };
 
   const proceedToSetup = () => {
-    dispatch({ type: 'SET_WORKFLOW_STEP', payload: 'feature' });
+    dispatch({ type: 'SET_WORKFLOW_STEP', payload: 'eda' });
   };
 
   return (
@@ -129,9 +135,9 @@ ml_results['cleaned_data'] = df.to_dict(orient='records')
         <div>
           <h2 className="text-4xl font-black text-black uppercase tracking-tight flex items-center gap-3">
             <Sparkles className="w-10 h-10 text-primary" />
-            Data Analysis & Cleaning
+            🩺 Data Auditor Agent
           </h2>
-          <p className="text-gray-800 font-bold mt-1">Found {ds.identityCard?.rows} rows and {ds.identityCard?.columns} columns.</p>
+          <p className="text-gray-800 font-bold mt-1">Inspecting {ds.identityCard?.rows} rows and {ds.identityCard?.columns} columns.</p>
         </div>
         <div className="flex gap-4 w-full md:w-auto">
           <button 
@@ -192,7 +198,7 @@ ml_results['cleaned_data'] = df.to_dict(orient='records')
             ) : (
               <Sparkles className="w-6 h-6" />
             )}
-            {isCleaning ? 'Cleaning...' : score === 100 ? 'Data is Clean' : 'AI Smart Clean'}
+            {isCleaning ? 'Auditing & Imputing...' : score === 100 ? 'Data Fully Audited' : 'Activate Auditor Agent'}
           </button>
           {isCleaning && (
             <p className="mt-4 text-xs font-bold uppercase text-primary animate-pulse">{cleaningStatus}</p>
@@ -203,7 +209,7 @@ ml_results['cleaned_data'] = df.to_dict(orient='records')
         <div className="lg:col-span-2 brutal-card p-6 flex flex-col bg-accent">
           <div className="flex justify-between items-center mb-6 border-b-4 border-black pb-4">
             <h3 className="text-2xl font-black text-black uppercase">
-              {state.analysis.transformations.length > 0 ? 'AI Transformation Log' : 'Detected Issues'}
+              {state.analysis.transformations.length > 0 ? '🩺 Auditor Imputation & Clean Log' : 'Detected Issues'}
             </h3>
           </div>
           

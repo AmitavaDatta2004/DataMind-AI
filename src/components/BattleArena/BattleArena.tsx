@@ -11,6 +11,34 @@ export default function BattleArena() {
   const [isSuggesting, setIsSuggesting] = useState(false);
   const [currentCode, setCurrentCode] = useState<string>('');
   const [phase, setPhase] = useState<'idle' | 'suggesting' | 'training' | 'complete'>('idle');
+  const [selectedModelIdx, setSelectedModelIdx] = useState<number | null>(null);
+
+  const selectedModelName = selectedModelIdx !== null ? state.battleArena.suggestedModels[selectedModelIdx] : null;
+  const selectedResult = state.battleArena.individualModelResults.find(r => r.name === selectedModelName);
+  const displayCode = selectedResult?.code || (selectedModelIdx === state.battleArena.currentModelIndex ? currentCode : '') || "# Pipeline code is not generated yet.";
+
+  const [editedCode, setEditedCode] = useState<string>('');
+  const [isManualRunning, setIsManualRunning] = useState(false);
+
+  useEffect(() => {
+    if (displayCode) {
+      setEditedCode(displayCode);
+    }
+  }, [displayCode]);
+
+  // Auto-select the training model or the winner when complete
+  useEffect(() => {
+    if (state.battleArena.isRunning && state.battleArena.currentModelIndex !== null) {
+      setSelectedModelIdx(state.battleArena.currentModelIndex);
+    } else if (phase === 'complete' && state.battleArena.winner) {
+      const winnerIdx = state.battleArena.suggestedModels.findIndex(m => m === state.battleArena.winner?.name);
+      if (winnerIdx !== -1) {
+        setSelectedModelIdx(winnerIdx);
+      } else {
+        setSelectedModelIdx(0);
+      }
+    }
+  }, [state.battleArena.currentModelIndex, state.battleArena.isRunning, phase, state.battleArena.winner, state.battleArena.suggestedModels]);
 
   const startTournament = async () => {
     setPhase('training');
@@ -271,6 +299,80 @@ ml_results['feature_importance'] = []
     dispatch({ type: 'SET_WORKFLOW_STEP', payload: 'results' });
   };
 
+  const handleManualRun = async () => {
+    if (!selectedModelName) return;
+    setIsManualRunning(true);
+    setLogs(prev => [...prev, `> [MANUAL RUN] Initiated manual execution for ${selectedModelName.toUpperCase()}...`]);
+    setLogs(prev => [...prev, `  Executing custom pipeline script in Pyodide WebAssembly...`]);
+    
+    try {
+      const startTime = performance.now();
+      const runResults = await runMLTask(state.dataset.cleaned.length > 0 ? state.dataset.cleaned : state.dataset.raw, editedCode);
+      const endTime = performance.now();
+      
+      const metrics = {
+        ...runResults.metrics,
+        training_time: (endTime - startTime) / 1000
+      };
+
+      setLogs(prev => [...prev, `  Manual execution complete. Score: ${metrics.accuracy || metrics.r2 || 'N/A'}`]);
+
+      // Update the results list in context
+      const updatedResults = state.battleArena.individualModelResults.map(r => {
+        if (r.name === selectedModelName) {
+          return {
+            ...r,
+            metrics,
+            code: editedCode
+          };
+        }
+        return r;
+      });
+
+      dispatch({
+        type: 'UPDATE_BATTLE_ARENA',
+        payload: { 
+          individualModelResults: updatedResults 
+        }
+      });
+      
+      // Re-sort and determine the new winner
+      const sorted = [...updatedResults].sort((a, b) => {
+        const scoreA = a.metrics.accuracy ?? a.metrics.r2 ?? 0;
+        const scoreB = b.metrics.accuracy ?? b.metrics.r2 ?? 0;
+        return scoreB - scoreA;
+      });
+      
+      const newWinner = sorted[0];
+      if (newWinner) {
+        dispatch({
+          type: 'UPDATE_BATTLE_ARENA',
+          payload: {
+            winner: {
+              ...newWinner,
+              score: newWinner.metrics.accuracy ?? newWinner.metrics.r2 ?? 0,
+              time: newWinner.metrics.training_time ?? 0
+            },
+            models: updatedResults.map(r => ({
+              name: r.name,
+              score: r.metrics.accuracy ?? r.metrics.r2 ?? 0,
+              accuracy: r.metrics.accuracy ?? r.metrics.r2 ?? 0
+            })),
+            leaderboard: updatedResults.map(r => ({
+              name: r.name,
+              score: r.metrics.accuracy ?? r.metrics.r2 ?? 0
+            }))
+          }
+        });
+      }
+    } catch (err) {
+      console.error(err);
+      setLogs(prev => [...prev, `  [ERROR] Manual run failed: ${err instanceof Error ? err.message : 'Unknown error'}`]);
+    } finally {
+      setIsManualRunning(false);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-6 w-full max-w-6xl mx-auto py-4 animate-in fade-in zoom-in-95 duration-500">
       <div className="flex flex-col md:flex-row justify-between items-center bg-white p-6 brutal-border brutal-shadow gap-4">
@@ -304,14 +406,19 @@ ml_results['feature_importance'] = []
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Progress & Leaderboard */}
-        <div className="lg:col-span-4 space-y-6">
-          <div className="brutal-card p-6 bg-white flex flex-col h-full">
-            <h3 className="text-xl font-black text-black uppercase mb-4 flex items-center gap-2 border-b-2 border-black pb-2">
-              <Trophy className="w-5 h-5 text-yellow-500" />
-              Tournament Bracket
-            </h3>
-            <div className="space-y-3 flex-grow">
+        {/* Left Side: Bracket & Metrics Stack (4 Columns) */}
+        <div className="lg:col-span-4 space-y-6 flex flex-col">
+          {/* Tournament Bracket Card */}
+          <div className="brutal-card p-6 bg-white flex flex-col">
+            <div className="border-b-2 border-black pb-2 mb-4">
+              <h3 className="text-xl font-black text-black uppercase flex items-center gap-2">
+                <Trophy className="w-5 h-5 text-yellow-500" />
+                Tournament Bracket
+              </h3>
+              <p className="text-[10px] font-bold text-gray-500 uppercase mt-0.5">Click any model to view its pipeline code & metrics</p>
+            </div>
+            
+            <div className="space-y-3">
               {state.battleArena.suggestedModels.length === 0 && (
                 <div className="py-8 text-center text-gray-400 font-bold italic">
                   No models selected yet...
@@ -320,11 +427,23 @@ ml_results['feature_importance'] = []
               {state.battleArena.suggestedModels.map((model, idx) => {
                 const result = state.battleArena.individualModelResults[idx];
                 const isCurrent = state.battleArena.currentModelIndex === idx;
+                const isSelected = selectedModelIdx === idx;
                 
                 return (
                   <div 
                     key={idx} 
-                    className={`p-3 brutal-border flex items-center justify-between transition-all ${isCurrent ? 'bg-accent border-primary -translate-x-1 -translate-y-1 shadow-[4px_4px_0_0_#000]' : 'bg-gray-50'}`}
+                    onClick={() => {
+                      if (result || isCurrent) {
+                        setSelectedModelIdx(idx);
+                      }
+                    }}
+                    className={`p-3 brutal-border flex items-center justify-between transition-all cursor-pointer ${
+                      isSelected 
+                        ? 'bg-accent border-black -translate-x-1 -translate-y-1 shadow-[4px_4px_0_0_#000]' 
+                        : isCurrent 
+                        ? 'bg-accent/40 border-dashed border-gray-600 animate-pulse' 
+                        : 'bg-gray-50 hover:bg-gray-100'
+                    }`}
                   >
                     <div className="flex items-center gap-3">
                       <div className={`w-6 h-6 rounded-full border-2 border-black flex items-center justify-center text-[10px] font-black ${result?.status === 'completed' ? 'bg-green-400' : 'bg-white'}`}>
@@ -346,11 +465,73 @@ ml_results['feature_importance'] = []
               })}
             </div>
           </div>
+
+          {/* Performance Standings Card */}
+          <div className="brutal-card p-6 bg-white flex flex-col flex-grow">
+            <h3 className="text-sm font-black text-black uppercase mb-4 flex items-center gap-2 border-b-2 border-black pb-2">
+              <ChartBar className="w-4 h-4" />
+              Live Performance Metrics
+            </h3>
+            
+            <div className="flex-grow overflow-y-auto custom-scrollbar space-y-4 pr-1">
+              {selectedResult ? (
+                <div className="space-y-4">
+                  {/* Selected Model Detail Card */}
+                  <div className="p-3 border-2 border-black bg-accent shadow-[2px_2px_0_0_#000]">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-xs font-black uppercase text-black">{selectedResult.name} Metrics</span>
+                      <span className="text-[9px] font-black bg-black text-white px-1.5 py-0.5 rounded uppercase">Active View</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 mt-2">
+                      {Object.entries(selectedResult.metrics).slice(0, 4).map(([k, v]) => (
+                        <div key={k} className="flex justify-between items-center bg-white px-2 py-1 border border-black">
+                          <span className="text-[9px] font-bold uppercase">{k}</span>
+                          <span className="text-xs font-black">{(typeof v === 'number') ? v.toFixed(3) : v}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Leaderboard Standings List */}
+                  <div className="pt-2 border-t-2 border-dashed border-black">
+                    <div className="text-[10px] font-black uppercase text-gray-700 mb-2">Leaderboard Standings</div>
+                    <div className="space-y-1.5">
+                      {state.battleArena.individualModelResults.map((res, i) => {
+                        const score = res.metrics.accuracy ?? res.metrics.r2 ?? 0;
+                        const isWinner = state.battleArena.winner?.name === res.name;
+                        return (
+                          <div key={i} className="flex items-center gap-2 text-xs font-bold">
+                            <span className="w-4 text-right text-gray-500">{i + 1}.</span>
+                            <span className="w-24 truncate uppercase">{res.name}</span>
+                            <div className="flex-grow bg-gray-100 border border-black h-3 overflow-hidden relative">
+                              <div 
+                                className={`h-full ${isWinner ? 'bg-primary' : 'bg-secondary'}`}
+                                style={{ width: `${score * 100}%` }}
+                              />
+                            </div>
+                            <span className="font-black text-[10px] bg-white px-1.5 py-0.5 border border-black min-w-[45px] text-center">
+                              {score.toFixed(3)}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center text-gray-400 font-bold italic h-full py-8 text-center">
+                  <BrainCircuit className="w-12 h-12 mb-2 opacity-20 animate-pulse" />
+                  Select a completed model to view detailed standings...
+                </div>
+              )}
+            </div>
+          </div>
         </div>
 
-        {/* Live Terminal & Metrics */}
+        {/* Right Side: Console Logs & Massive Code Editor Sandbox (8 Columns) */}
         <div className="lg:col-span-8 flex flex-col gap-6">
-          <div className="brutal-card bg-black p-4 flex flex-col h-[250px]">
+          {/* Output Terminal Console */}
+          <div className="brutal-card bg-black p-4 flex flex-col h-[180px]">
             <div className="flex items-center gap-2 mb-2 border-b border-gray-700 pb-2">
               <Terminal className="w-4 h-4 text-primary" />
               <span className="text-[10px] font-black uppercase text-primary tracking-widest">Live Arena Output</span>
@@ -370,48 +551,48 @@ ml_results['feature_importance'] = []
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Active Code View */}
-            <div className="brutal-card bg-white p-4 flex flex-col h-[300px]">
-              <h3 className="text-sm font-black text-black uppercase mb-2 flex items-center gap-2">
-                <Code className="w-4 h-4" />
-                Active Model Pipeline
-              </h3>
-              <div className="flex-grow overflow-auto bg-gray-900 rounded p-4 font-mono text-[10px] text-gray-300 custom-scrollbar whitespace-pre">
-                {currentCode || "# AI will design code here..."}
+          {/* Massive Sandbox Interactive Code Editor */}
+          <div className="brutal-card bg-white p-6 flex flex-col h-[520px]">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 border-b-2 border-black pb-3 gap-3">
+              <div className="flex items-center gap-3">
+                <div className="p-1.5 bg-secondary brutal-border shadow-[1px_1px_0_0_#000]">
+                  <Code className="w-5 h-5 text-black" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-black text-black uppercase tracking-tight">
+                    Interactive Code Sandbox
+                  </h3>
+                  <p className="text-[9px] font-bold text-gray-500 uppercase mt-0.5">Tweak the python script below and execute manually in WebAssembly</p>
+                </div>
+              </div>
+              
+              <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
+                {selectedModelName && (
+                  <span className="text-[10px] font-black uppercase bg-accent text-black px-2.5 py-1 border-2 border-black shadow-[2px_2px_0_0_#000]">
+                    {selectedModelName}
+                  </span>
+                )}
+                
+                <button
+                  onClick={handleManualRun}
+                  disabled={isManualRunning || state.battleArena.isRunning || !selectedModelName}
+                  className="flex items-center gap-2 bg-primary text-black px-4 py-2 border-2 border-black text-xs font-black uppercase shadow-[3px_3px_0_0_#000] hover:-translate-y-0.5 hover:shadow-[4px_4px_0_0_#000] active:translate-y-0 active:shadow-[1px_1px_0_0_#000] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isManualRunning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
+                  {isManualRunning ? 'Running Custom script...' : 'Run Pipeline Manually'}
+                </button>
               </div>
             </div>
-
-            {/* Metrics Visualization */}
-            <div className="brutal-card bg-white p-4 flex flex-col h-[300px]">
-              <h3 className="text-sm font-black text-black uppercase mb-2 flex items-center gap-2">
-                <ChartBar className="w-4 h-4" />
-                Live Performance Metrics
-              </h3>
-              <div className="flex-grow flex flex-col justify-center gap-4">
-                {state.battleArena.individualModelResults.length > 0 ? (
-                  <div className="space-y-4">
-                    {state.battleArena.individualModelResults.slice(-2).map((res, i) => (
-                      <div key={i} className="p-3 border-2 border-black bg-accent shadow-[2px_2px_0_0_#000]">
-                        <div className="text-[10px] font-black uppercase text-gray-600 mb-1">{res.name}</div>
-                        <div className="grid grid-cols-2 gap-2">
-                          {Object.entries(res.metrics).slice(0, 4).map(([k, v]) => (
-                            <div key={k} className="flex justify-between items-center bg-white px-2 py-1 border border-black">
-                              <span className="text-[9px] font-bold uppercase">{k}</span>
-                              <span className="text-xs font-black">{(typeof v === 'number') ? v.toFixed(3) : v}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center justify-center text-gray-400 font-bold italic h-full">
-                    <BrainCircuit className="w-12 h-12 mb-2 opacity-20" />
-                    Waiting for metrics...
-                  </div>
-                )}
-              </div>
+            
+            <div className="flex-grow relative bg-gray-900 rounded p-4 font-mono text-[11px] text-gray-300 custom-scrollbar border-2 border-black shadow-[inner_2px_2px_4px_rgba(0,0,0,0.4)]">
+              <textarea
+                value={editedCode}
+                onChange={(e) => setEditedCode(e.target.value)}
+                disabled={isManualRunning || state.battleArena.isRunning}
+                spellCheck={false}
+                className="w-full h-full bg-transparent text-gray-300 font-mono text-xs focus:outline-none resize-none overflow-y-auto custom-scrollbar leading-relaxed"
+                placeholder="# Select a model from the left bracket to begin coding..."
+              />
             </div>
           </div>
         </div>

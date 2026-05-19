@@ -16,6 +16,7 @@ export default function ExportLearn() {
   const [editorTheme, setEditorTheme] = useState<string>('vscDarkPlus');
   const [generatedCode, setGeneratedCode] = useState<string>('');
   const [copied, setCopied] = useState(false);
+  const [activeCodeTab, setActiveCodeTab] = useState<'pipeline' | 'fastapi' | 'arena'>('pipeline');
   
   const [roadmap, setRoadmap] = useState<string>('');
   const [isGeneratingRoadmap, setIsGeneratingRoadmap] = useState(false);
@@ -68,11 +69,11 @@ export default function ExportLearn() {
     document.body.removeChild(link);
   };
 
-  const handleDownloadFastAPI = () => {
+  const getFastAPICode = () => {
     const target = state.problem.targetColumn || 'target';
     const modelClass = selectedModel || state.battleArena.winner?.name || 'Random Forest';
     
-    const apiCode = `# Production-ready FastAPI Deployment Server for ${modelClass}
+    return `# Production-ready FastAPI Serving API Endpoint for ${modelClass}
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 import pandas as pd
@@ -81,37 +82,31 @@ import joblib
 import uvicorn
 
 app = FastAPI(
-    title="DataMind AI Local Prediction API",
-    description="Locally deployed FastAPI serving predictions from trained ${modelClass}",
+    title="DataMind AI Local Serving Engine",
+    description="Locally deployed FastAPI serving predictions from ${modelClass}",
     version="1.0.0"
 )
 
 # Load the trained model artifact
 try:
     model = joblib.load("trained_model.joblib")
-    # Load label encoder if it exists
     label_encoder = None
     try:
         label_encoder = joblib.load("label_encoder.joblib")
     except:
         pass
 except Exception as e:
-    print("Warning: Model artifact not found. Please train and save model first using pipeline.py.")
     model = None
 
-# Health Check Endpoint
 @app.get("/")
-def health_check():
+def health():
     return {
-        "status": "healthy",
+        "status": "online",
         "model_loaded": model is not None,
-        "algorithm": "${modelClass}",
-        "task_type": "${state.problem.taskType}"
+        "algorithm": "${modelClass}"
     }
 
-# Input data schema template
 class PredictionRequest(BaseModel):
-    # Pass a dictionary of features
     features: dict
 
 @app.post("/predict")
@@ -120,18 +115,13 @@ def predict(request: PredictionRequest):
         raise HTTPException(status_code=503, detail="Model artifact is not loaded on server.")
     
     try:
-        # Convert incoming features to pandas DataFrame
         input_df = pd.DataFrame([request.features])
-        
-        # Exclude target if accidentally passed
         if "${target}" in input_df.columns:
             input_df = input_df.drop("${target}", axis=1)
             
-        # Get raw prediction
         prediction = model.predict(input_df)
-        
-        # Decode target label if classification and LabelEncoder is present
         final_prediction = prediction[0]
+        
         if label_encoder is not None:
             try:
                 final_prediction = label_encoder.inverse_transform(prediction)[0]
@@ -143,11 +133,15 @@ def predict(request: PredictionRequest):
             "status": "success"
         }
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Prediction failed: {str(e)}")
+        raise HTTPException(status_code=400, detail=str(e))
 
 if __name__ == "__main__":
     uvicorn.run("app:app", host="127.0.0.1", port=8000, reload=True)
 `;
+  };
+
+  const handleDownloadFastAPI = () => {
+    const apiCode = getFastAPICode();
     const blob = new Blob([apiCode], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -312,17 +306,39 @@ pause
   };
 
   const handleDownloadCode = () => {
-    const blob = new Blob([generatedCode], { type: 'text/plain' });
+    let codeStr = '';
+    let filename = '';
+    
+    if (activeCodeTab === 'pipeline') {
+      codeStr = generatedCode || '# No code generated';
+      filename = `datamind_pipeline_${selectedModel.replace(/\s+/g, '_').toLowerCase()}_${codeStyle}.py`;
+    } else if (activeCodeTab === 'fastapi') {
+      codeStr = getFastAPICode();
+      filename = 'app.py';
+    } else {
+      codeStr = state.battleArena.code || '# No arena code';
+      filename = 'arena_pipeline.py';
+    }
+
+    const blob = new Blob([codeStr], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `datamind_pipeline_${selectedModel.replace(/\s+/g, '_').toLowerCase()}_${codeStyle}.py`;
+    a.download = filename;
     a.click();
     URL.revokeObjectURL(url);
   };
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(generatedCode);
+    let codeStr = '';
+    if (activeCodeTab === 'pipeline') {
+      codeStr = generatedCode;
+    } else if (activeCodeTab === 'fastapi') {
+      codeStr = getFastAPICode();
+    } else {
+      codeStr = state.battleArena.code;
+    }
+    navigator.clipboard.writeText(codeStr);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -363,58 +379,62 @@ pause
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 h-full pb-8">
-      {/* Export Section */}
-      <div className="brutal-card bg-white p-6 flex flex-col">
-        <div className="mb-6 border-b-4 border-black pb-4">
-          <h3 className="text-3xl font-black text-black uppercase flex items-center gap-2">
-            <Download className="w-8 h-8 text-black" strokeWidth={3} /> Export Assets
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 h-full pb-12 items-start">
+      {/* Export Section (7 cols) */}
+      <div className="lg:col-span-7 brutal-card bg-white p-6 flex flex-col gap-6">
+        <div className="border-b-4 border-black pb-4">
+          <h3 className="text-3xl font-black text-black uppercase flex items-center gap-2.5">
+            <Download className="w-8 h-8 text-black" strokeWidth={3} /> DevOps Deployment Deck
           </h3>
-          <p className="text-lg font-bold text-gray-800 mt-2">Download your results and code to take them offline.</p>
+          <p className="text-md font-bold text-gray-700 mt-1">Acquire fully-optimized production scripts, model weights, and container packages.</p>
         </div>
 
-        <div className="space-y-6 flex-grow">
+        <div className="space-y-4">
           {/* Executive PDF Report Card */}
           <button 
             onClick={generatePDF}
             disabled={downloading}
-            className="w-full flex items-center justify-between p-4 bg-red-50 brutal-border shadow-[4px_4px_0_0_#000] hover:-translate-y-1 hover:shadow-[6px_6px_0_0_#000] transition-all group"
+            className="w-full flex items-center justify-between p-4 bg-red-50 brutal-border shadow-[4px_4px_0_0_#000] hover:-translate-y-1 hover:shadow-[6px_6px_0_0_#000] transition-all group cursor-pointer"
           >
             <div className="flex items-center gap-4">
-              <div className="p-3 bg-red-500 brutal-border text-black shadow-[2px_2px_0_0_#000]">
-                <FileText className="w-6 h-6" strokeWidth={3} />
+              <div className="p-3 bg-primary brutal-border text-black shadow-[2px_2px_0_0_#000]">
+                <FileText className="w-6 h-6 animate-pulse" strokeWidth={3} />
               </div>
               <div className="text-left">
-                <div className="font-black text-black text-lg uppercase">Executive PDF Report</div>
-                <div className="font-bold text-black text-xs border-t border-black mt-0.5 pt-0.5">Includes metrics, charts, and AI insights</div>
+                <div className="font-black text-black text-lg uppercase flex items-center gap-2">
+                  Executive PDF Report
+                  <span className="text-[9px] font-black uppercase tracking-wider bg-primary text-black px-1.5 py-0.5 border border-black rounded-none">AI INSIGHTS</span>
+                </div>
+                <div className="font-bold text-black text-xs border-t border-black mt-1 pt-0.5">Comprehensive audit, charts, metrics, and deployment instructions</div>
               </div>
             </div>
-            <Download className="w-6 h-6 text-black" strokeWidth={3} />
+            <Download className="w-5 h-5 text-black" strokeWidth={3} />
           </button>
 
-          {/* NEW: Local deployment packages hub */}
-          <div className="pt-6 border-t-4 border-black mt-6">
-            <h4 className="font-black text-black text-xl uppercase flex items-center gap-2 mb-4 bg-accent inline-block px-4 py-2 brutal-shadow">
-              <Database className="w-6 h-6 text-black" strokeWidth={3} /> Local Deployment Hub
+          {/* Local deployment packages hub */}
+          <div className="pt-4 mt-2">
+            <h4 className="font-black text-black text-lg uppercase flex items-center gap-2 mb-3 bg-accent inline-block px-3 py-1.5 brutal-border shadow-[2px_2px_0_0_#000]">
+              <Database className="w-5 h-5 text-black" strokeWidth={3} /> Local Deployment Hub
             </h4>
-            <p className="text-sm font-bold text-gray-700 mb-4">
-              Download the complete pipeline assets to run training and serve predictions directly on your local machine.
+            <p className="text-xs font-bold text-gray-600 mb-4">
+              Export everything needed to reconstruct and serve this model in Wirespeed locally.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Card 1: Cleaned Dataset */}
               <div 
                 onClick={handleDownloadCSV}
-                className="p-4 bg-yellow-50 border-2 border-black shadow-[3px_3px_0_0_#000] hover:-translate-y-0.5 hover:shadow-[5px_5px_0_0_#000] transition-all cursor-pointer flex flex-col justify-between"
+                className="p-4 bg-yellow-50 border-2 border-black shadow-[3px_3px_0_0_#000] hover:-translate-y-1 hover:shadow-[5px_5px_0_0_#000] transition-all cursor-pointer flex flex-col justify-between"
               >
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2 bg-yellow-400 border border-black shadow-[1px_1px_0_0_#000]">
-                    <Database className="w-5 h-5 text-black" strokeWidth={3} />
+                <div>
+                  <div className="flex justify-between items-start mb-2">
+                    <span className="font-black text-xs uppercase text-yellow-800 bg-yellow-200 border border-yellow-500 px-1.5 py-0.5">Audited Dataset</span>
+                    <span className="text-[8px] font-black text-gray-500">CSV</span>
                   </div>
-                  <span className="font-black text-sm uppercase text-black">Cleaned Data</span>
+                  <h5 className="font-black text-sm uppercase text-black">Cleaned Data</h5>
+                  <p className="text-[11px] font-bold text-gray-600 mt-1 leading-snug">Dataset after missing-value imputations and feature pruning.</p>
                 </div>
-                <p className="text-xs font-bold text-gray-700 mb-3">Refined, audited dataset with imputations saved (.csv)</p>
-                <span className="text-xs font-black uppercase text-black flex items-center gap-1 border-t border-black pt-2">
+                <span className="text-[11px] font-black uppercase text-black flex items-center gap-1 border-t border-dashed border-black mt-3 pt-2 group-hover:text-primary">
                   Download Dataset <Download className="w-3.5 h-3.5" />
                 </span>
               </div>
@@ -422,16 +442,17 @@ pause
               {/* Card 2: Requirements.txt */}
               <div 
                 onClick={handleDownloadRequirements}
-                className="p-4 bg-teal-50 border-2 border-black shadow-[3px_3px_0_0_#000] hover:-translate-y-0.5 hover:shadow-[5px_5px_0_0_#000] transition-all cursor-pointer flex flex-col justify-between"
+                className="p-4 bg-teal-50 border-2 border-black shadow-[3px_3px_0_0_#000] hover:-translate-y-1 hover:shadow-[5px_5px_0_0_#000] transition-all cursor-pointer flex flex-col justify-between"
               >
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2 bg-teal-400 border border-black shadow-[1px_1px_0_0_#000]">
-                    <FileText className="w-5 h-5 text-black" strokeWidth={3} />
+                <div>
+                  <div className="flex justify-between items-start mb-2">
+                    <span className="font-black text-xs uppercase text-teal-800 bg-teal-200 border border-teal-500 px-1.5 py-0.5">Dependencies</span>
+                    <span className="text-[8px] font-black text-gray-500">TXT</span>
                   </div>
-                  <span className="font-black text-sm uppercase text-black">Dependencies</span>
+                  <h5 className="font-black text-sm uppercase text-black">Pip Config</h5>
+                  <p className="text-[11px] font-bold text-gray-600 mt-1 leading-snug">Virtualenv package requirements to install scikit-learn, xgboost...</p>
                 </div>
-                <p className="text-xs font-bold text-gray-700 mb-3">requirements.txt to pip install pandas, sklearn, xgboost...</p>
-                <span className="text-xs font-black uppercase text-black flex items-center gap-1 border-t border-black pt-2">
+                <span className="text-[11px] font-black uppercase text-black flex items-center gap-1 border-t border-dashed border-black mt-3 pt-2">
                   Download Config <Download className="w-3.5 h-3.5" />
                 </span>
               </div>
@@ -439,49 +460,55 @@ pause
               {/* Card 3: app.py API */}
               <div 
                 onClick={handleDownloadFastAPI}
-                className="p-4 bg-blue-50 border-2 border-black shadow-[3px_3px_0_0_#000] hover:-translate-y-0.5 hover:shadow-[5px_5px_0_0_#000] transition-all cursor-pointer flex flex-col justify-between"
+                className="p-4 bg-blue-50 border-2 border-black shadow-[3px_3px_0_0_#000] hover:-translate-y-1 hover:shadow-[5px_5px_0_0_#000] transition-all cursor-pointer flex flex-col justify-between"
               >
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2 bg-blue-400 border border-black shadow-[1px_1px_0_0_#000]">
-                    <Code className="w-5 h-5 text-black" strokeWidth={3} />
+                <div>
+                  <div className="flex justify-between items-start mb-2">
+                    <span className="font-black text-xs uppercase text-blue-800 bg-blue-200 border border-blue-500 px-1.5 py-0.5">REST Service</span>
+                    <span className="text-[8px] font-black text-gray-500">Python</span>
                   </div>
-                  <span className="font-black text-sm uppercase text-black">FastAPI app.py</span>
+                  <h5 className="font-black text-sm uppercase text-black">FastAPI app.py</h5>
+                  <p className="text-[11px] font-bold text-gray-600 mt-1 leading-snug">Production microservice serving real-time predictions via POST requests.</p>
                 </div>
-                <p className="text-xs font-bold text-gray-700 mb-3">Python script exposing prediction POST api endpoints</p>
-                <span className="text-xs font-black uppercase text-black flex items-center gap-1 border-t border-black pt-2">
-                  Download API Server <Download className="w-3.5 h-3.5" />
+                <span className="text-[11px] font-black uppercase text-black flex items-center gap-1 border-t border-dashed border-black mt-3 pt-2">
+                  Download Server <Download className="w-3.5 h-3.5" />
                 </span>
               </div>
 
               {/* Card 4: setup.bat Script */}
               <div 
                 onClick={handleDownloadSetup}
-                className="p-4 bg-orange-50 border-2 border-black shadow-[3px_3px_0_0_#000] hover:-translate-y-0.5 hover:shadow-[5px_5px_0_0_#000] transition-all cursor-pointer flex flex-col justify-between"
+                className="p-4 bg-orange-50 border-2 border-black shadow-[3px_3px_0_0_#000] hover:-translate-y-1 hover:shadow-[5px_5px_0_0_#000] transition-all cursor-pointer flex flex-col justify-between"
               >
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="p-2 bg-orange-400 border border-black shadow-[1px_1px_0_0_#000]">
-                    <Terminal className="w-5 h-5 text-black" strokeWidth={3} />
+                <div>
+                  <div className="flex justify-between items-start mb-2">
+                    <span className="font-black text-xs uppercase text-orange-800 bg-orange-200 border border-orange-500 px-1.5 py-0.5">Script</span>
+                    <span className="text-[8px] font-black text-gray-500">BAT</span>
                   </div>
-                  <span className="font-black text-sm uppercase text-black">Local Setup script</span>
+                  <h5 className="font-black text-sm uppercase text-black">Setup Runner</h5>
+                  <p className="text-[11px] font-bold text-gray-600 mt-1 leading-snug">Installs python virtual environment, pip upgrades, and launches server.</p>
                 </div>
-                <p className="text-xs font-bold text-gray-700 mb-3">Automatic .venv creator and pip packages installer (.bat)</p>
-                <span className="text-xs font-black uppercase text-black flex items-center gap-1 border-t border-black pt-2">
-                  Download Setup Script <Download className="w-3.5 h-3.5" />
+                <span className="text-[11px] font-black uppercase text-black flex items-center gap-1 border-t border-dashed border-black mt-3 pt-2">
+                  Download Setup <Download className="w-3.5 h-3.5" />
                 </span>
               </div>
             </div>
           </div>
+        </div>
 
-          <div className="pt-6 border-t-4 border-black mt-6">
-            <h4 className="font-black text-black text-xl uppercase flex items-center gap-2 mb-4 bg-accent inline-block px-4 py-2 brutal-shadow">
-              <Code className="w-6 h-6 text-black" strokeWidth={3} /> In-App Code Editor
+        {/* Unified In-App IDE Editor Deck */}
+        <div className="pt-6 border-t-4 border-black mt-4">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
+            <h4 className="font-black text-black text-xl uppercase flex items-center gap-2 bg-secondary inline-block px-3 py-1.5 brutal-border shadow-[2px_2px_0_0_#000]">
+              <Code className="w-5 h-5 text-black" strokeWidth={3} /> Multi-Agent Code Deck
             </h4>
             
-            <div className="flex flex-col md:flex-row gap-2 mb-6">
+            {/* Editor Config Selectors */}
+            <div className="flex flex-wrap gap-2 w-full sm:w-auto">
               <select 
                 value={selectedModel} 
                 onChange={(e) => setSelectedModel(e.target.value)}
-                className="flex-1 bg-white brutal-border p-3 text-black font-bold focus:outline-none focus:bg-accent brutal-shadow transition-colors"
+                className="text-[11px] bg-white border-2 border-black px-2 py-1 text-black font-black uppercase shadow-[1.5px_1.5px_0_0_#000] focus:outline-none focus:bg-accent"
               >
                 {state.battleArena.winner && (
                   <option value={state.battleArena.winner.name}>🏆 {state.battleArena.winner.name} (Winner)</option>
@@ -497,7 +524,7 @@ pause
               <select 
                 value={codeStyle} 
                 onChange={(e) => setCodeStyle(e.target.value as any)}
-                className="flex-1 bg-white brutal-border p-3 text-black font-bold focus:outline-none focus:bg-accent brutal-shadow transition-colors"
+                className="text-[11px] bg-white border-2 border-black px-2 py-1 text-black font-black uppercase shadow-[1.5px_1.5px_0_0_#000] focus:outline-none focus:bg-accent"
               >
                 <option value="clean">Clean Style</option>
                 <option value="tutorial">Tutorial Style</option>
@@ -507,42 +534,83 @@ pause
               <select 
                 value={editorTheme} 
                 onChange={(e) => setEditorTheme(e.target.value)}
-                className="flex-1 bg-white brutal-border p-3 text-black font-bold focus:outline-none focus:bg-accent brutal-shadow transition-colors"
+                className="text-[11px] bg-white border-2 border-black px-2 py-1 text-black font-black uppercase shadow-[1.5px_1.5px_0_0_#000] focus:outline-none focus:bg-accent"
               >
-                <option value="vscDarkPlus">VS Code Dark</option>
-                <option value="atomDark">Atom Dark</option>
+                <option value="vscDarkPlus">VS Code</option>
+                <option value="atomDark">Atom</option>
                 <option value="dracula">Dracula</option>
-                <option value="materialDark">Material Dark</option>
+                <option value="materialDark">Material</option>
                 <option value="nightOwl">Night Owl</option>
               </select>
             </div>
+          </div>
 
-            <div className="relative brutal-border bg-black shadow-[6px_6px_0_0_#000]">
+          {/* IDE Frame container */}
+          <div className="brutal-border bg-black shadow-[6px_6px_0_0_#000] overflow-hidden flex flex-col">
+            {/* macOS window title bar with dot buttons */}
+            <div className="bg-[#1e1e1e] border-b-2 border-black px-4 py-3 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="w-3.5 h-3.5 rounded-full bg-[#FF5E5B] border border-black shadow-[0.5px_0.5px_0_0_#000]"></span>
+                <span className="w-3.5 h-3.5 rounded-full bg-[#FFED66] border border-black shadow-[0.5px_0.5px_0_0_#000]"></span>
+                <span className="w-3.5 h-3.5 rounded-full bg-[#00CECB] border border-black shadow-[0.5px_0.5px_0_0_#000]"></span>
+              </div>
+              <div className="text-xs font-black text-gray-400 uppercase tracking-widest">
+                DataMind Code IDE v1.0
+              </div>
+              <div className="w-12"></div>
+            </div>
+
+            {/* Tab Swappers */}
+            <div className="bg-[#2d2d2d] border-b-2 border-black flex flex-wrap">
+              <button 
+                onClick={() => setActiveCodeTab('pipeline')}
+                className={`px-4 py-2 text-xs font-black uppercase border-r-2 border-black transition-all flex items-center gap-1.5 ${activeCodeTab === 'pipeline' ? 'bg-[#1e1e1e] text-accent border-b-2 border-b-transparent pt-2.5 pb-2' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}`}
+              >
+                <Code className="w-3.5 h-3.5" /> datamind_pipeline.py
+              </button>
+              <button 
+                onClick={() => setActiveCodeTab('fastapi')}
+                className={`px-4 py-2 text-xs font-black uppercase border-r-2 border-black transition-all flex items-center gap-1.5 ${activeCodeTab === 'fastapi' ? 'bg-[#1e1e1e] text-accent border-b-2 border-b-transparent pt-2.5 pb-2' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}`}
+              >
+                <Terminal className="w-3.5 h-3.5" /> app.py (FastAPI)
+              </button>
+              {state.battleArena.code && (
+                <button 
+                  onClick={() => setActiveCodeTab('arena')}
+                  className={`px-4 py-2 text-xs font-black uppercase border-r-2 border-black transition-all flex items-center gap-1.5 ${activeCodeTab === 'arena' ? 'bg-[#1e1e1e] text-accent border-b-2 border-b-transparent pt-2.5 pb-2' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}`}
+                >
+                  <Sparkles className="w-3.5 h-3.5" /> arena_winning.py
+                </button>
+              )}
+            </div>
+
+            {/* Code highlighter viewport */}
+            <div className="relative bg-[#1e1e1e] flex-grow">
               {downloading && (
-                <div className="absolute inset-0 z-10 bg-black/60 flex items-center justify-center backdrop-blur-sm">
-                  <div className="flex items-center gap-3 text-white">
-                    <Loader2 className="w-6 h-6 animate-spin" /> Generating {codeStyle} code for {selectedModel}...
+                <div className="absolute inset-0 z-10 bg-black/60 flex items-center justify-center backdrop-blur-xs">
+                  <div className="flex items-center gap-3 text-white font-black uppercase text-xs tracking-wider bg-black border-2 border-white px-4 py-3 shadow-[4px_4px_0_0_#fff]">
+                    <Loader2 className="w-5 h-5 animate-spin text-accent" /> Generating {codeStyle} {activeCodeTab}...
                   </div>
                 </div>
               )}
               
-              <div className="absolute top-2 right-2 flex items-center gap-2 z-20">
+              <div className="absolute top-3 right-3 flex items-center gap-2 z-20">
                 <button 
                   onClick={handleCopy}
-                  className="p-2 bg-white/10 hover:bg-white/20 rounded-md text-white transition-colors"
+                  className="p-2 bg-white/10 hover:bg-white/20 rounded-md text-white transition-colors border border-transparent hover:border-black shadow-[2px_2px_0_0_rgba(0,0,0,0.4)]"
                   title="Copy to clipboard"
                 >
                   {copied ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
                 </button>
                 <button 
                   onClick={handleDownloadCode}
-                  className="p-2 bg-primary/80 hover:bg-primary rounded-md text-white transition-colors flex items-center gap-1 text-xs"
+                  className="p-2 bg-primary/80 hover:bg-primary rounded-md text-white transition-all flex items-center gap-1 text-xs border border-black shadow-[2px_2px_0_0_#000]"
                 >
-                  <Download className="w-4 h-4" /> Save .py
+                  <Download className="w-4 h-4" /> Save Script
                 </button>
               </div>
 
-            <div className="max-h-[300px] overflow-auto text-sm">
+              <div className="max-h-[350px] overflow-auto text-sm custom-scrollbar">
                 <SyntaxHighlighter 
                   language="python" 
                   style={
@@ -552,124 +620,124 @@ pause
                     editorTheme === 'nightOwl' ? nightOwl :
                     vscDarkPlus
                   }
-                  customStyle={{ margin: 0, padding: '1rem', background: 'transparent' }}
+                  customStyle={{ margin: 0, padding: '1.25rem', background: 'transparent' }}
                   showLineNumbers={true}
                 >
-                  {generatedCode || "# Select a model to view code"}
+                  {activeCodeTab === 'pipeline' ? (generatedCode || "# Generating custom training script...") :
+                   activeCodeTab === 'fastapi' ? getFastAPICode() :
+                   (state.battleArena.code || "# Arena engine script not loaded")}
                 </SyntaxHighlighter>
               </div>
             </div>
-
-            {/* NEW: The Arena Winning Logic */}
-            {state.battleArena.code && (
-              <div className="mt-8 pt-8 border-t-4 border-black">
-                <h4 className="font-black text-black text-xl uppercase flex items-center gap-2 mb-4 bg-primary inline-block px-4 py-2 brutal-shadow">
-                  <Terminal className="w-6 h-6 text-black" strokeWidth={3} /> The Winning Arena Pipeline
-                </h4>
-                <p className="font-bold text-gray-800 mb-4">This is the raw logic executed in your browser during the battle tournament.</p>
-                
-                <div className="relative brutal-border bg-gray-900 shadow-[6px_6px_0_0_#000]">
-                  <div className="absolute top-2 right-2 flex items-center gap-2 z-20">
-                    <button 
-                      onClick={() => {
-                        navigator.clipboard.writeText(state.battleArena.code);
-                        setCopied(true);
-                        setTimeout(() => setCopied(false), 2000);
-                      }}
-                      className="p-2 bg-white/10 hover:bg-white/20 rounded-md text-white transition-colors"
-                    >
-                      {copied ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
-                    </button>
-                  </div>
-                  <div className="max-h-[300px] overflow-auto text-xs font-mono">
-                    <SyntaxHighlighter 
-                      language="python" 
-                      style={vscDarkPlus}
-                      customStyle={{ margin: 0, padding: '1rem', background: 'transparent' }}
-                    >
-                      {state.battleArena.code}
-                    </SyntaxHighlighter>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </div>
 
-      {/* Learning Section */}
-      <div className="brutal-card bg-accent p-6 flex flex-col relative">
+      {/* Learning Section (5 cols) */}
+      <div className="lg:col-span-5 brutal-card bg-accent p-6 flex flex-col relative h-full">
         <div className="mb-6 border-b-4 border-black pb-4 relative z-10">
           <h3 className="text-3xl font-black text-black uppercase flex items-center gap-2">
-            <Map className="w-8 h-8 text-black" strokeWidth={3} /> Personalized Learning
+            <Map className="w-8 h-8 text-black" strokeWidth={3} /> Agentic DevOps Academy
           </h3>
-          <p className="text-lg font-bold text-black mt-2">Your roadmap based on this session.</p>
+          <p className="text-md font-bold text-black mt-1">Master deployment, latency tuning, and inference architectures.</p>
         </div>
 
         <div className="flex-grow space-y-6 relative z-10">
-          <div className="bg-white brutal-border p-6 shadow-[4px_4px_0_0_#000]">
-            <h4 className="font-black text-2xl uppercase text-black flex items-center gap-2 mb-4 border-b-2 border-black pb-2">
-              <Sparkles className="w-6 h-6 text-primary" strokeWidth={3} /> Next Steps for You
+          {/* Personalized Milestones */}
+          <div className="bg-white brutal-border p-5 shadow-[4px_4px_0_0_#000]">
+            <h4 className="font-black text-xl uppercase text-black flex items-center gap-2 mb-4 border-b-2 border-black pb-2">
+              <Sparkles className="w-5 h-5 text-primary" strokeWidth={3} /> Structured Syllabus
             </h4>
             {isGeneratingRoadmap ? (
-              <div className="flex items-center gap-2 text-black font-bold uppercase py-4">
-                <Loader2 className="w-6 h-6 animate-spin" /> Crafting your custom syllabus...
+              <div className="flex items-center justify-center gap-3 text-black font-black uppercase py-8">
+                <Loader2 className="w-7 h-7 animate-spin text-primary" strokeWidth={3} />
+                <span className="text-sm tracking-wider">Compiling expert learning deck...</span>
               </div>
             ) : (
-              <>
-                <p className="font-bold text-black leading-relaxed mb-4 text-lg">
-                  Based on your use of <span className="bg-primary px-1">{state.battleArena.winner?.name || 'Machine Learning'}</span> and your <span className="bg-secondary px-1">{state.user.expertiseLevel}</span> expertise:
+              <div className="space-y-4">
+                <p className="font-bold text-black text-sm mb-3">
+                  Tailored for your active <span className="bg-primary px-1.5 py-0.5 border border-black uppercase text-xs font-black">{state.battleArena.winner?.name || 'ML Algorithm'}</span> implementation and <span className="bg-secondary px-1.5 py-0.5 border border-black uppercase text-xs font-black">{state.user.expertiseLevel}</span> level:
                 </p>
-                <div className="text-black font-bold space-y-2 whitespace-pre-wrap text-lg bg-gray-50 p-4 brutal-border">
-                  {roadmap}
+                <div className="space-y-3.5">
+                  {roadmap.split('\n').filter(line => line.trim().length > 0).map((line, idx) => {
+                    const cleanLine = line.replace(/^(Week \d+:|-|\*|\d+\.)\s*/i, '').trim();
+                    const weekLabel = line.match(/^(Week \d+)/i)?.[1] || `Week ${idx + 1}`;
+                    return (
+                      <div key={idx} className="flex gap-3 p-3 bg-gray-50 border-2 border-black shadow-[2px_2px_0_0_#000] hover:-translate-y-0.5 transition-transform">
+                        <div className="w-10 h-10 shrink-0 bg-accent border-2 border-black flex items-center justify-center font-black text-xs shadow-[1px_1px_0_0_#000] uppercase text-black">
+                          W{idx + 1}
+                        </div>
+                        <div className="flex-grow min-w-0">
+                          <span className="text-[8px] font-black uppercase tracking-widest text-primary bg-red-50 border border-primary px-1.5 py-0.5">{weekLabel}</span>
+                          <p className="font-bold text-black mt-1 text-xs md:text-sm leading-snug">{cleanLine}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              </>
+              </div>
             )}
           </div>
 
+          {/* Flashcard Flip Arena */}
           {!showCards ? (
             <button 
               onClick={() => setShowCards(true)}
               disabled={isGeneratingCards || flashcards.length === 0}
-              className="w-full py-4 bg-primary text-black font-black uppercase text-xl brutal-btn flex items-center justify-center gap-3 disabled:opacity-50"
+              className="w-full py-4 bg-primary text-black font-black uppercase text-lg brutal-btn flex items-center justify-center gap-3 disabled:opacity-50 hover:bg-white transition-colors cursor-pointer"
             >
-              Open Interactive Flashcards <ArrowRight className="w-6 h-6 text-black" strokeWidth={3} />
+              Open Interactive Flashcards <ArrowRight className="w-5 h-5 text-black animate-bounce" strokeWidth={3} />
             </button>
           ) : (
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-4">
+              <div className="flex items-center justify-between border-b-2 border-black pb-2">
+                <span className="text-xs font-black uppercase text-black bg-white px-2 py-1 border-2 border-black shadow-[1px_1px_0_0_#000]">⚔️ Active Drill Arena</span>
+                <span className="text-xs font-black text-black">{currentCardIdx + 1} / {flashcards.length} Drill</span>
+              </div>
+              
               <div 
                 onClick={() => setIsFlipped(!isFlipped)}
-                className="w-full h-48 relative perspective-1000 cursor-pointer group"
+                className="w-full h-44 relative perspective-1000 cursor-pointer group"
               >
                 <div className={`w-full h-full duration-500 preserve-3d relative ${isFlipped ? 'rotate-y-180' : ''}`}>
                   {/* Front */}
-                  <div className="absolute w-full h-full backface-hidden bg-primary brutal-border p-8 flex flex-col items-center justify-center text-center shadow-[6px_6px_0_0_#000]">
-                    <span className="absolute top-2 right-4 text-xl text-black font-black uppercase border-b-4 border-black">Q</span>
-                    <p className="text-black font-black text-2xl uppercase">{flashcards[currentCardIdx]?.q}</p>
-                    <p className="text-black font-bold absolute bottom-3 bg-white px-2 py-1 brutal-border">Click to flip</p>
+                  <div className="absolute w-full h-full backface-hidden bg-secondary brutal-border p-6 flex flex-col items-center justify-center text-center shadow-[5px_5px_0_0_#000] hover:scale-[1.01] transition-transform">
+                    <span className="absolute top-2 right-4 text-xs text-black font-black uppercase bg-white border border-black px-1.5 py-0.5 shadow-[1px_1px_0_0_#000]">QUESTION</span>
+                    <p className="text-black font-black text-base uppercase leading-snug px-4">{flashcards[currentCardIdx]?.q}</p>
+                    <p className="text-black font-bold absolute bottom-2.5 bg-white text-[10px] uppercase px-2 py-0.5 border border-black shadow-[1px_1px_0_0_#000]">Click to reveal answer</p>
                   </div>
                   {/* Back */}
-                  <div className="absolute w-full h-full backface-hidden rotate-y-180 bg-white brutal-border p-8 flex items-center justify-center text-center shadow-[6px_6px_0_0_#000]">
-                    <span className="absolute top-2 right-4 text-xl text-black font-black uppercase border-b-4 border-black">A</span>
-                    <p className="text-black font-bold text-xl">{flashcards[currentCardIdx]?.a}</p>
+                  <div className="absolute w-full h-full backface-hidden rotate-y-180 bg-white brutal-border p-6 flex flex-col items-center justify-center text-center shadow-[5px_5px_0_0_#000]">
+                    <span className="absolute top-2 right-4 text-xs text-black font-black uppercase bg-[#FF5E5B] border border-black px-1.5 py-0.5 text-white shadow-[1px_1px_0_0_#000]">ANSWER</span>
+                    <p className="text-black font-bold text-sm md:text-base leading-snug px-3">{flashcards[currentCardIdx]?.a}</p>
+                    <p className="text-[9px] font-black uppercase text-gray-500 mt-3">Click to see question</p>
                   </div>
                 </div>
               </div>
-              <div className="flex justify-between items-center px-4 bg-white py-2 brutal-border shadow-[2px_2px_0_0_#000]">
+
+              {/* Flashcard controls */}
+              <div className="flex justify-between items-center px-3 bg-white py-2 brutal-border shadow-[2px_2px_0_0_#000]">
                 <button 
-                  onClick={() => { setCurrentCardIdx(prev => Math.max(0, prev - 1)); setIsFlipped(false); }}
+                  onClick={(e) => { e.stopPropagation(); setCurrentCardIdx(prev => Math.max(0, prev - 1)); setIsFlipped(false); }}
                   disabled={currentCardIdx === 0}
-                  className="p-3 bg-secondary text-black brutal-btn disabled:opacity-50"
+                  className="p-2 bg-secondary text-black brutal-btn disabled:opacity-50 cursor-pointer"
                 >
-                  <ChevronLeft className="w-6 h-6" strokeWidth={3} />
+                  <ChevronLeft className="w-5 h-5" strokeWidth={3} />
                 </button>
-                <span className="text-xl font-black text-black">{currentCardIdx + 1} / {flashcards.length}</span>
+                <div className="flex gap-1.5">
+                  {flashcards.map((_, i) => (
+                    <span 
+                      key={i} 
+                      className={`w-2.5 h-2.5 border border-black transition-all ${i === currentCardIdx ? 'bg-primary scale-110' : 'bg-gray-200'}`}
+                    />
+                  ))}
+                </div>
                 <button 
-                  onClick={() => { setCurrentCardIdx(prev => Math.min(flashcards.length - 1, prev + 1)); setIsFlipped(false); }}
+                  onClick={(e) => { e.stopPropagation(); setCurrentCardIdx(prev => Math.min(flashcards.length - 1, prev + 1)); setIsFlipped(false); }}
                   disabled={currentCardIdx === flashcards.length - 1}
-                  className="p-3 bg-secondary text-black brutal-btn disabled:opacity-50"
+                  className="p-2 bg-secondary text-black brutal-btn disabled:opacity-50 cursor-pointer"
                 >
-                  <ChevronRight className="w-6 h-6" strokeWidth={3} />
+                  <ChevronRight className="w-5 h-5" strokeWidth={3} />
                 </button>
               </div>
             </div>

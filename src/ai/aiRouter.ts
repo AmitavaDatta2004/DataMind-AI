@@ -27,8 +27,8 @@ export const routeAITask = async (task: TaskType, prompt: string, context?: any)
     console.error(`[AI Router] Error:`, error);
     
     if (error.message.includes('Quota exceeded') || error.message.includes('429')) {
-      return "⚠️ AI Rate Limit Exceeded: The free tier of the Gemini API limits requests. Please wait a minute before trying again.";
+      return "⚠️ AI Rate Limit Exceeded: The free tier of the AI API limits requests. Please wait a minute before trying again.";
     }
-    return `⚠️ AI Error: ${error.message}. Please check your GEMINI_API_KEY and model name.`;
+    return `⚠️ AI Error: ${error.message}. Please check your API key and model configuration.`;
   }
 };

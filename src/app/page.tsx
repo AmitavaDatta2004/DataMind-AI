@@ -14,65 +14,109 @@ import {
 const steps = [
   {
     number: '01',
-    title: 'Drop Your Data',
-    subtitle: 'Any format. Zero friction.',
+    title: 'Intake & Synthesis Agent',
+    subtitle: 'Upload, OCR, or Synthesize Tabular Data.',
     bg: '#FFED66',
     accent: '#FF5E5B',
     icon: Upload,
-    description: 'Upload a CSV, Excel sheet, or even a screenshot of a table. Describe your dataset in plain text and we generate synthetic data instantly. Our Gemini Vision engine reads the pixels—you just drag and drop.',
-    bullets: ['CSV & Excel in one click', 'Image → Table via AI Vision', 'Describe it → We generate it'],
-    tag: 'INTAKE',
+    description: 'Our Intake Agent processes CSV, Excel, or JSON files. Using Vision OCR, it reads screenshots of tables instantly, or generates a complete synthetic training set based on your natural language description.',
+    bullets: ['AI OCR Vision Digitizer', 'Plain-Text Synthetic Generator', 'Dynamic Domain Context Mapper'],
+    tag: 'INTAKE AGENT',
   },
   {
     number: '02',
-    title: 'AI Runs the Health Check',
-    subtitle: 'Know your data before you trust it.',
-    bg: '#00CECB',
-    accent: '#000000',
-    icon: Stethoscope,
-    description: 'DataMind instantly scores your dataset 0–100 for quality. Missing values, outliers, column types—everything is diagnosed. If your ML goal is ambiguous, the AI stops and asks exactly 3 clarifying questions.',
-    bullets: ['0–100 Health Score', 'Auto-detects 5+ issue types', 'Ambiguity Resolver AI'],
-    tag: 'HEALTH',
+    title: 'Task Setup Agent',
+    subtitle: 'Autonomous Modeling Goal Setting.',
+    bg: '#FF5E5B',
+    accent: '#0f172a',
+    icon: Bot,
+    description: 'Establish clear business modeling objectives. Use the AI Engine to scan the dataset and auto-detect exactly 3 targeted business goals and target predictive column configurations.',
+    bullets: ['Predictive Target Anchoring', 'AI Goal Auto-Detection', 'Objective Type Configuration'],
+    tag: 'TASK ARCHITECT',
   },
   {
     number: '03',
-    title: 'AI Feature Extraction',
-    subtitle: 'De-noise your dataset with AI Auditor.',
-    bg: '#80E080',
+    title: 'Data Auditor & Imputer Agent',
+    subtitle: 'Contextual Quality Healing & Diagnostics.',
+    bg: '#00CECB',
     accent: '#FF5E5B',
-    icon: Brain,
-    description: 'Our intelligent AI Column Auditor scans dataset features to flag row identifiers (IDs, keys), zero-variance columns, or redundant elements. It deselects high-noise items automatically, letting you toggle them manually to keep training fast and pristine.',
-    bullets: ['Automated Noise Audit', 'Pre-configured Drop Selection', 'Pruned CSV Dataset Pipeline'],
-    tag: 'EXTRACTION',
+    icon: Stethoscope,
+    description: 'The Auditor Agent grades dataset quality from 0 to 100, detects anomalies, and automatically resolves missing values through contextual imputer algorithms instead of generic fills. If objectives are ambiguous, it interviews you with exactly 3 questions.',
+    bullets: ['Deep Quality Score Card', 'Semantic Value Imputation', 'Clarifying Interview Prompt'],
+    tag: 'AUDITOR AGENT',
   },
   {
     number: '04',
-    title: 'Models Fight Each Other',
-    subtitle: 'May the best algorithm win.',
-    bg: '#FF5E5B',
-    accent: '#FFED66',
-    icon: Trophy,
-    description: 'Powered by Pyodide WebAssembly, DataMind runs a full ML tournament inside your browser—no server, no waiting. Logistic Regression vs. Random Forest vs. XGBoost. Watch the live leaderboard update in real time.',
-    bullets: ['4–6 algorithms compete', 'Runs in your browser (WebAssembly)', 'Live tournament leaderboard'],
-    tag: 'ARENA',
+    title: 'Exploratory Data Analyzer',
+    subtitle: 'Interactive Visual Profiling & Heatmaps.',
+    bg: '#A1E887',
+    accent: '#0f172a',
+    icon: Eye,
+    description: 'The EDA Analyzer profiles data distributions, highlights bivariate relationships, and builds correlation matrices on the fly, transforming abstract numbers into clear visual insights.',
+    bullets: ['Univariate Distribution Profiler', 'Pearson Correlation Matrix Heatmap', 'Interactive Bivariate Scatter Point Map'],
+    tag: 'EDA ANALYZER',
   },
   {
     number: '05',
-    title: 'Local Deployment Hub',
-    subtitle: 'Bring your pipeline to production.',
+    title: 'Data Mining Engine',
+    subtitle: 'Browser-Isolated K-Means & PCA in WASM.',
+    bg: '#B07DFF',
+    accent: '#0f172a',
+    icon: Layers,
+    description: 'Run unsupervised K-Means clustering and PCA dimension reduction right inside your browser. Dynamically color data clusters and project high-dimensional data down to PC1 vs PC2 coordinates using WebAssembly Pyodide.',
+    bullets: ['WASM K-Means Clustering', '2D PCA Dimensionality Projections', 'Interactive Multi-Cluster Maps'],
+    tag: 'DATA MINER',
+  },
+  {
+    number: '06',
+    title: 'Feature Architect Agent',
+    subtitle: 'Autonomous Noise Filtering & Selection.',
+    bg: '#FF8833',
+    accent: '#0f172a',
+    icon: Brain,
+    description: 'Our Feature Architect Agent scans column dimensions to drop high-noise primary keys, index codes, or zero-variance elements. It runs a live Random Forest Feature Importance model in WASM to identify key predictive drivers.',
+    bullets: ['Automated Identifier Pruning', 'WASM Random Forest Feature Weighting', 'Interactive Custom Selector Bracket'],
+    tag: 'FEATURE AGENT',
+  },
+  {
+    number: '07',
+    title: 'Bracket Builder Agent',
+    subtitle: 'Custom Model Selection Bracket.',
     bg: '#0f172a',
-    accent: '#FFED66',
+    accent: '#00CECB',
+    icon: Trophy,
+    description: 'Hand-pick candidate algorithms and customize custom model settings to host on the Pyodide WebAssembly training battleground before launching the tournament.',
+    bullets: ['WASM Algorithmic Catalog', 'Candidate Model Toggling', 'AI Bracket Advisor Generator'],
+    tag: 'BRACKET BUILDER',
+  },
+  {
+    number: '08',
+    title: 'Tournament Director Agent',
+    subtitle: 'WASM Browser Training Competition.',
+    bg: '#FFED66',
+    accent: '#FF5E5B',
+    icon: Zap,
+    description: 'The Tournament Director hosts a high-speed machine learning battle inside your browser via Pyodide WebAssembly. Watch Random Forests, Logistic Regressions, and XGBoost compete live on a deterministic leaderboard.',
+    bullets: ['Pyodide Browser-Isolated ML Arena', 'Dynamic Parameter Tuning & Fitting', 'Live Overfitting Diagnostic Guards'],
+    tag: 'TOURNAMENT AI',
+  },
+  {
+    number: '09',
+    title: 'DevOps Deployer Agent',
+    subtitle: 'Production Servicing & Pipeline Export.',
+    bg: '#00CECB',
+    accent: '#0f172a',
     icon: Sparkles,
-    description: 'Download the refined dataset as CSV, pip dependencies via requirements.txt, and a fully functional FastAPI local production server. Execute setup.bat locally to automatically build virtual environments and launch uvicorn instantly!',
-    bullets: ['FastAPI Production Predict Server', 'Auto-build Setup Batch Scripts', 'Executive Reports & Flashcards'],
-    tag: 'DEPLOYMENT',
+    description: 'The DevOps Deployer compiles the final winning pipeline, refines code exports into clean production serving scripts, and constructs a complete local FastAPI microservice with automated windows batch setup scripts.',
+    bullets: ['FastAPI Service Code Synthesis', 'Setup.bat Virtual Environment builder', 'Curated Concept Study Flashcards'],
+    tag: 'DEVOPS DEPLOYER',
   },
 ];
 
 // ─── FEATURES GRID ───────────────────────────────────────────────────────────
 const features = [
   { icon: Database, title: 'Universal Intake', color: '#FFED66', description: 'Upload any tabular data in standard formats like CSV, Excel spreadsheets, or JSON arrays with zero friction.' },
-  { icon: Eye, title: 'Vision Analytics', color: '#00CECB', description: 'Take a screenshot of a table or chart, and our Gemini Vision model automatically digitizes the pixel data into a structured data frame.' },
+  { icon: Eye, title: 'Vision Analytics', color: '#00CECB', description: 'Take a screenshot of a table or chart, and our Vision OCR model automatically digitizes the pixel data into a structured data frame.' },
   { icon: Bot, title: 'Synthetic Data Gen', color: '#FF5E5B', description: 'No data? No problem. Describe your business scenario or model goals in plain English, and our AI constructs a high-fidelity synthetic training set.' },
   { icon: LineChart, title: 'Health Scoring', color: '#FFED66', description: 'Receive an instantaneous quality audit score from 0 to 100 diagnosing missing columns, duplicates, datatype mismatches, and structural flaws.' },
   { icon: MessageSquare, title: 'NL Problem Setup', color: '#00CECB', description: 'Set up complex modeling objectives by simply chatting with our natural language target selector and objective compiler.' },
@@ -113,8 +157,6 @@ function StackingSteps({ onStepActive }: { onStepActive: (index: number) => void
           <motion.div
             key={i}
             id={`step-card-${i + 1}`}
-            onViewportEnter={() => onStepActive(i + 1)}
-            viewport={{ margin: "-45% 0px -45% 0px" }} // Trigger when center of card is in center of viewport
             style={{
               position: 'sticky',
               top: '80px', 
@@ -255,7 +297,7 @@ function StackingSteps({ onStepActive }: { onStepActive: (index: number) => void
       {/* ── FINAL STACK: FEATURES GRID ── */}
       <motion.section 
         id="features" 
-        onViewportEnter={() => onStepActive(6)}
+        onViewportEnter={() => onStepActive(0)}
         className="sticky bg-white border-b-4 border-black py-24 px-6" 
         style={{ 
           top: 0, 
@@ -276,7 +318,7 @@ function StackingSteps({ onStepActive }: { onStepActive: (index: number) => void
             >
               Platform Capabilities &amp; Architecture
             </motion.div>
-            <p className="text-xl font-bold mt-4" style={{ color: '#000' }}>Powered by Gemini Flash &amp; Pyodide WebAssembly. Click any capability to view details.</p>
+            <p className="text-xl font-bold mt-4" style={{ color: '#000' }}>Powered by advanced AI &amp; Pyodide WebAssembly. Click any capability to view details.</p>
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
@@ -377,22 +419,32 @@ export default function LandingPage() {
 
   React.useEffect(() => {
     const handleScroll = () => {
-      const stepElements = [1, 2, 3, 4, 5].map(idx => document.getElementById(`step-card-${idx}`));
+      const stepElements = Array.from({ length: steps.length }, (_, i) => document.getElementById(`step-card-${i + 1}`));
       const featuresElement = document.getElementById("features");
       
+      // 1. If features section is scrolled into viewport
       if (featuresElement) {
         const rect = featuresElement.getBoundingClientRect();
-        if (rect.top <= 95) {
-          setActiveStep(6);
+        if (rect.top <= 120) {
+          setActiveStep(0);
           return;
         }
       }
+
+      // 2. Absolute bottom of page detection to ensure final card triggers
+      const isNearBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 160;
+      if (isNearBottom) {
+        setActiveStep(steps.length);
+        return;
+      }
       
-      for (let i = 5; i >= 1; i--) {
+      // 3. Dynamic midpoint scroll-spy detection
+      const threshold = window.innerHeight * 0.5;
+      for (let i = steps.length; i >= 1; i--) {
         const el = stepElements[i - 1];
         if (el) {
           const rect = el.getBoundingClientRect();
-          if (rect.top <= 95) {
+          if (rect.top <= threshold) {
             setActiveStep(i);
             return;
           }
@@ -403,7 +455,6 @@ export default function LandingPage() {
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
-    // Run initial check
     setTimeout(handleScroll, 100);
     
     return () => window.removeEventListener('scroll', handleScroll);
@@ -528,7 +579,7 @@ export default function LandingPage() {
               How It Works
             </h2>
             <div className="hidden lg:flex items-center gap-3 relative">
-              {['01', '02', '03', '04', '05'].map((n, i) => {
+              {['01', '02', '03', '04', '05', '06', '07', '08', '09'].map((n, i) => {
                 const isActive = activeStep === (i + 1);
                 return (
                   <motion.button 
@@ -568,13 +619,16 @@ export default function LandingPage() {
             >
               <span className="text-xs font-black uppercase tracking-widest text-accent">Active Stage</span>
               <h4 className="text-sm font-black uppercase tracking-tight text-white mt-0.5">
-                {activeStep === 1 && "📥 Data Intake Matrix"}
-                {activeStep === 2 && "🩺 Quality Audit & Health"}
-                {activeStep === 3 && "🧬 Intelligent Column Audit"}
-                {activeStep === 4 && "⚔️ Scikit ML Tournament"}
-                {activeStep === 5 && "⚡ FastAPI production app"}
-                {activeStep === 6 && "🚀 Core Intelligence Deck"}
-                {!activeStep && "⚙️ Core AutoML Pipeline"}
+                {activeStep === 1 && "📥 Intake & Synthesis Agent"}
+                {activeStep === 2 && "🤖 Task Setup Agent"}
+                {activeStep === 3 && "🩺 Data Auditor Agent"}
+                {activeStep === 4 && "📊 Exploratory Data Analyzer"}
+                {activeStep === 5 && "🧬 Data Mining Engine"}
+                {activeStep === 6 && "🧠 Feature Architect Agent"}
+                {activeStep === 7 && "🏆 Bracket Builder Agent"}
+                {activeStep === 8 && "⚔️ Tournament Director Agent"}
+                {activeStep === 9 && "⚡ DevOps Deployer Agent"}
+                {!activeStep && "⚙️ Multi-Agent AutoML OS"}
               </h4>
             </motion.div>
           </div>
@@ -594,7 +648,7 @@ export default function LandingPage() {
       <section className="bg-accent border-b-4 border-black py-16 px-6 relative z-[110]">
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
           {[
-            { label: 'AI Engine', value: 'Gemini Flash', icon: Brain },
+            { label: 'AI Engine', value: 'Google AI', icon: Brain },
             { label: 'ML Runtime', value: 'Pyodide (WASM)', icon: Zap },
             { label: 'Models / Session', value: '4–6 Algorithms', icon: Trophy },
           ].map((stat, i) => {
@@ -661,7 +715,7 @@ export default function LandingPage() {
       {/* ── FOOTER ───────────────────────────────────────────────────────── */}
       <footer className="bg-white border-t-4 border-black py-8 px-6 flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="font-black text-xl uppercase">🧠 DataMind AI</div>
-        <div className="font-bold text-sm text-gray-600 uppercase tracking-widest">Built for Hackathons · Powered by Gemini · Runs in Your Browser</div>
+        <div className="font-bold text-sm text-gray-600 uppercase tracking-widest">Built for Hackathons · Powered by AI · Runs in Your Browser</div>
         <Link href="/app" className="bg-secondary text-black px-6 py-3 border-4 border-black font-black uppercase text-sm hover:-translate-y-1 transition-transform" style={{ boxShadow: '4px 4px 0 #000' }}>
           Open App →
         </Link>

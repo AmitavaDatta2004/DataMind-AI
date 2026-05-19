@@ -6,12 +6,16 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 import DataIntake from '@/components/DataIntake/DataIntake';
 import HealthDashboard from '@/components/HealthDashboard/HealthDashboard';
+import EDAPanel from '@/components/EDAPanel/EDAPanel';
+import MiningPanel from '@/components/MiningPanel/MiningPanel';
 import FeatureExtraction from '@/components/FeatureExtraction/FeatureExtraction';
 import ProblemSetup from '@/components/ProblemSetup/ProblemSetup';
+import BracketBuilder from '@/components/BracketBuilder/BracketBuilder';
 import BattleArena from '@/components/BattleArena/BattleArena';
 import ResultsDashboard from '@/components/ResultsDashboard/ResultsDashboard';
 import ChatPanel from '@/components/ChatPanel/ChatPanel';
 import ExportLearn from '@/components/ExportLearn/ExportLearn';
+import ToastContainer from '@/components/ToastContainer/ToastContainer';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { AppState } from '@/context/AppContext';
@@ -22,11 +26,14 @@ export default function MainApp() {
   // Map workflow steps to screen indices
   const stepMap: Record<AppState['workflowStep'], number> = {
     'intake': 0,
-    'cleaning': 1,
-    'feature': 2,
-    'setup': 3,
-    'arena': 4,
-    'results': 5
+    'setup': 1,
+    'cleaning': 2,
+    'eda': 3,
+    'mining': 4,
+    'feature': 5,
+    'bracket': 6,
+    'arena': 7,
+    'results': 8
   };
   
   const currentStep = stepMap[state.workflowStep];
@@ -36,6 +43,7 @@ export default function MainApp() {
 
   return (
     <div className="min-h-screen flex flex-col text-foreground font-sans bg-background relative z-0">
+      <ToastContainer />
       <header className="px-6 py-4 border-b-4 border-black bg-white sticky top-0 z-50 flex justify-between items-center brutal-shadow">
         <div className="flex items-center gap-4">
           <Link href="/" className="text-black hover:text-primary transition-colors brutal-btn px-2 py-1 bg-accent">
@@ -48,16 +56,30 @@ export default function MainApp() {
             Hackathon Edition
           </span>
           <div className="hidden lg:flex items-center gap-2 ml-8">
-            {['intake', 'cleaning', 'feature', 'setup', 'arena', 'results'].map((step, idx) => {
+            {['intake', 'setup', 'cleaning', 'eda', 'mining', 'feature', 'bracket', 'arena', 'results'].map((step, idx) => {
               const accessible = (
                 step === 'intake' ||
-                (step === 'cleaning' && state.dataset.raw.length > 0) ||
-                (step === 'feature' && state.dataset.raw.length > 0) ||
                 (step === 'setup' && state.dataset.raw.length > 0) ||
-                (step === 'arena' && state.dataset.raw.length > 0 && state.problem.taskType !== null) ||
+                (step === 'cleaning' && state.dataset.raw.length > 0) ||
+                (step === 'eda' && state.dataset.raw.length > 0) ||
+                (step === 'mining' && state.dataset.raw.length > 0) ||
+                (step === 'feature' && state.dataset.raw.length > 0) ||
+                (step === 'bracket' && state.dataset.raw.length > 0 && state.problem.taskType !== null) ||
+                (step === 'arena' && state.dataset.raw.length > 0 && state.problem.taskType !== null && state.battleArena.suggestedModels.length > 0) ||
                 (step === 'results' && state.battleArena.winner !== null)
               );
               const isActive = state.workflowStep === step;
+              const agentLabels: Record<string, string> = {
+                'intake': 'Intake Agent',
+                'setup': 'Task Architect',
+                'cleaning': 'Auditor Agent',
+                'eda': 'EDA Analyzer',
+                'mining': 'Data Miner',
+                'feature': 'Feature Agent',
+                'bracket': 'Bracket Builder',
+                'arena': 'Tournament Director',
+                'results': 'DevOps Deployer'
+              };
 
               return (
                 <React.Fragment key={step}>
@@ -72,9 +94,9 @@ export default function MainApp() {
                           : 'bg-gray-100 text-gray-400 opacity-40 cursor-not-allowed'
                     }`}
                   >
-                    {idx + 1}. {step === 'feature' ? 'extraction' : step}
+                    {idx + 1}. {agentLabels[step] || step}
                   </button>
-                  {idx < 5 && <div className="w-4 h-0.5 bg-black" />}
+                  {idx < 8 && <div className="w-4 h-0.5 bg-black" />}
                 </React.Fragment>
               );
             })}
@@ -96,26 +118,41 @@ export default function MainApp() {
             </motion.div>
           )}
           {currentStep === 1 && (
-            <motion.div key="health" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-              <HealthDashboard />
-            </motion.div>
-          )}
-          {currentStep === 2 && (
-            <motion.div key="feature" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-              <FeatureExtraction />
-            </motion.div>
-          )}
-          {currentStep === 3 && (
             <motion.div key="setup" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
               <ProblemSetup />
             </motion.div>
           )}
+          {currentStep === 2 && (
+            <motion.div key="health" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+              <HealthDashboard />
+            </motion.div>
+          )}
+          {currentStep === 3 && (
+            <motion.div key="eda" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+              <EDAPanel />
+            </motion.div>
+          )}
           {currentStep === 4 && (
+            <motion.div key="mining" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+              <MiningPanel />
+            </motion.div>
+          )}
+          {currentStep === 5 && (
+            <motion.div key="feature" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+              <FeatureExtraction />
+            </motion.div>
+          )}
+          {currentStep === 6 && (
+            <motion.div key="bracket" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+              <BracketBuilder />
+            </motion.div>
+          )}
+          {currentStep === 7 && (
             <motion.div key="arena" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
               <BattleArena />
             </motion.div>
           )}
-          {currentStep === 5 && (
+          {currentStep === 8 && (
             <motion.div key="results" className="flex flex-col h-full gap-6" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
               <div className="flex space-x-2 border-b-4 border-black pb-px">
                 {['results', 'chat', 'export'].map((tab) => (

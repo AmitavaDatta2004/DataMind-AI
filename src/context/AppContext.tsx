@@ -55,7 +55,12 @@ export interface AppState {
     insights: Record<string, any>;
     transformations: string[];
   };
-  workflowStep: 'intake' | 'cleaning' | 'feature' | 'setup' | 'arena' | 'results';
+  workflowStep: 'intake' | 'setup' | 'cleaning' | 'eda' | 'mining' | 'feature' | 'bracket' | 'arena' | 'results';
+  toasts: Array<{
+    id: string;
+    type: 'success' | 'error' | 'info' | 'warning';
+    message: string;
+  }>;
   conversation: {
     messages: { role: 'user' | 'ai' | 'system', content: string }[];
     context: Record<string, any>;
@@ -102,6 +107,7 @@ const initialState: AppState = {
     transformations: []
   },
   workflowStep: 'intake',
+  toasts: [],
   conversation: {
     messages: [],
     context: {}
@@ -118,6 +124,8 @@ type Action =
   | { type: 'SET_ANALYSIS'; payload: Partial<AppState['analysis']> }
   | { type: 'SET_WORKFLOW_STEP'; payload: AppState['workflowStep'] }
   | { type: 'ADD_MESSAGE'; payload: { role: 'user' | 'ai' | 'system', content: string } }
+  | { type: 'ADD_TOAST'; payload: { type: 'success' | 'error' | 'info' | 'warning'; message: string } }
+  | { type: 'REMOVE_TOAST'; payload: string }
   | { type: 'RESET_STATE' };
 
 function appReducer(state: AppState, action: Action): AppState {
@@ -141,6 +149,20 @@ function appReducer(state: AppState, action: Action): AppState {
           ...state.conversation,
           messages: [...state.conversation.messages, action.payload]
         }
+      };
+    case 'ADD_TOAST':
+      const newToast = {
+        id: Math.random().toString(36).substring(7),
+        ...action.payload
+      };
+      return {
+        ...state,
+        toasts: [...state.toasts, newToast]
+      };
+    case 'REMOVE_TOAST':
+      return {
+        ...state,
+        toasts: state.toasts.filter(t => t.id !== action.payload)
       };
     case 'RESET_STATE':
       return { ...initialState, user: { ...initialState.user, sessionId: Math.random().toString(36).substring(7) } };
