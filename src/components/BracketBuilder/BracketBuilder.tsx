@@ -94,7 +94,73 @@ export default function BracketBuilder() {
     }
   ];
 
-  const defaultOptions = taskType === 'regression' ? regressionOptions : classificationOptions;
+  const timeSeriesOptions: ModelOption[] = [
+    {
+      name: "Autoregressive Lag Regressor",
+      description: "Uses autoregressive time-lag features with a linear baseline model.",
+      speed: "High",
+      explainability: "High",
+      complexity: "Low"
+    },
+    {
+      name: "Random Forest Forecaster",
+      description: "Tree ensemble forecaster using historical time windows.",
+      speed: "Medium",
+      explainability: "Medium",
+      complexity: "Medium"
+    },
+    {
+      name: "XGBoost Temporal Regressor",
+      description: "State-of-the-art gradient boosted trees optimized for serial correlation.",
+      speed: "High",
+      explainability: "Low",
+      complexity: "High"
+    },
+    {
+      name: "Exponential Smoothing Baseline",
+      description: "Classic statistical forecasting benchmark modeling trend and seasonality.",
+      speed: "High",
+      explainability: "High",
+      complexity: "Low"
+    }
+  ];
+
+  const anomalyOptions: ModelOption[] = [
+    {
+      name: "Isolation Forest",
+      description: "Isolates anomalies by randomly partitioning feature paths. Fast and highly effective.",
+      speed: "High",
+      explainability: "Medium",
+      complexity: "Medium"
+    },
+    {
+      name: "One-Class SVM",
+      description: "Learns a decision boundary representing normal data. Excellent for high dimensions.",
+      speed: "Medium",
+      explainability: "Low",
+      complexity: "High"
+    },
+    {
+      name: "Local Outlier Factor (LOF)",
+      description: "Identifies anomalies by comparing local density of neighbors.",
+      speed: "Medium",
+      explainability: "Medium",
+      complexity: "Medium"
+    },
+    {
+      name: "Elliptic Envelope",
+      description: "Assumes normal data is Gaussian and fits an elliptic boundary to detect outliers.",
+      speed: "High",
+      explainability: "High",
+      complexity: "Low"
+    }
+  ];
+
+  const defaultOptions = 
+    taskType === 'regression' ? regressionOptions :
+    taskType === 'time_series' ? timeSeriesOptions :
+    taskType === 'anomaly_detection' ? anomalyOptions :
+    classificationOptions;
 
   const [selectedModels, setSelectedModels] = useState<string[]>([]);
   const [customModelName, setCustomModelName] = useState('');

@@ -8,7 +8,7 @@ interface RecommendedTask {
   title: string;
   description: string;
   targetColumn: string;
-  taskType: 'classification' | 'regression';
+  taskType: 'classification' | 'regression' | 'time_series' | 'anomaly_detection';
 }
 
 export default function ProblemSetup() {
@@ -16,13 +16,18 @@ export default function ProblemSetup() {
   const [description, setDescription] = useState(state.problem.userDescription || '');
   const [isDetecting, setIsDetecting] = useState(false);
 
-  const initialTaskType = (state.problem.taskType === 'regression' || state.problem.taskType === 'classification')
+  const initialTaskType = (
+    state.problem.taskType === 'regression' || 
+    state.problem.taskType === 'classification' ||
+    state.problem.taskType === 'time_series' ||
+    state.problem.taskType === 'anomaly_detection'
+  )
     ? state.problem.taskType
     : 'classification';
 
   // Custom manual configuration overrides
   const [isManual, setIsManual] = useState(state.problem.targetColumn !== null);
-  const [selectedTaskType, setSelectedTaskType] = useState<'classification' | 'regression'>(initialTaskType);
+  const [selectedTaskType, setSelectedTaskType] = useState<'classification' | 'regression' | 'time_series' | 'anomaly_detection'>(initialTaskType);
   const [selectedTargetColumn, setSelectedTargetColumn] = useState(state.problem.targetColumn || '');
 
   const [recommendedTasks, setRecommendedTasks] = useState<RecommendedTask[]>(
@@ -81,10 +86,10 @@ export default function ProblemSetup() {
 
         Recommend exactly 3 highly relevant and interesting predictive machine learning tasks that can be performed on this dataset.
         For each task, return:
-        1. A brief title (e.g. "Species Prediction", "Tenure Estimation")
+        1. A brief title (e.g. "Species Prediction", "Tenure Estimation", "Weekly Sales Forecast", "Transaction Anomaly Scan")
         2. A clear business goal description (what it predicts and why it matters)
         3. The targetColumn (must be an exact column name from the list of columns. DO NOT pick ID columns or index columns ending with "id", "key", or "PassengerId")
-        4. The taskType ('classification' or 'regression')
+        4. The taskType ('classification', 'regression', 'time_series', or 'anomaly_detection')
 
         Return ONLY a JSON array of exactly 3 objects. Do not wrap in markdown blocks, do not return any explanations outside the JSON.
         Format:
@@ -93,7 +98,7 @@ export default function ProblemSetup() {
             "title": "...",
             "description": "...",
             "targetColumn": "...",
-            "taskType": "classification" | "regression"
+            "taskType": "classification" | "regression" | "time_series" | "anomaly_detection"
           }
         ]
       `;
@@ -179,7 +184,7 @@ export default function ProblemSetup() {
         taskType: finalType,
         targetColumn: finalTarget,
         domain: 'general',
-        metric: finalType === 'regression' ? 'r2' : 'accuracy',
+        metric: (finalType === 'regression' || finalType === 'time_series') ? 'r2' : 'accuracy',
         userDescription: finalDesc
       }
     });
@@ -296,6 +301,8 @@ export default function ProblemSetup() {
                     >
                       <option value="classification">Classification (Predict discrete category)</option>
                       <option value="regression">Regression (Predict continuous numeric value)</option>
+                      <option value="time_series">Time Series Forecasting (Predict sequential timeline steps)</option>
+                      <option value="anomaly_detection">Anomaly Detection (Identify outliers/novelties)</option>
                     </select>
                   </div>
 

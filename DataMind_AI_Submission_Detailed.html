@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DataMind AI - Hackathon Submission (Judge Magnet Portfolio)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700;900&family=Syne:wght@700;800&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F4F4F9;
+      --card-bg: #FFFFFF;
+      --text: #1E1E24;
+      --primary: #FFDE47; /* Brutal yellow */
+      --secondary: #A3FFD6; /* Mint */
+      --accent: #FF85B3; /* Pink */
+      --border: #000000;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 40px 20px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    /* Page Structure */
+    .page {
+      background: var(--card-bg);
+      border: 4px solid var(--border);
+      box-shadow: 8px 8px 0px 0px var(--border);
+      padding: 50px;
+      margin-bottom: 50px;
+      position: relative;
+      min-height: 1200px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .page-header {
+      border-bottom: 4px solid var(--border);
+      padding-bottom: 20px;
+      margin-bottom: 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-size: 28px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: -1px;
+    }
+
+    .page-number {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 900;
+      font-size: 18px;
+      background: var(--primary);
+      padding: 5px 15px;
+      border: 2px solid var(--border);
+      box-shadow: 3px 3px 0px 0px var(--border);
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: 34px;
+      font-weight: 800;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+      line-height: 1.1;
+      color: #102C57;
+    }
+
+    h2 {
+      font-family: 'Syne', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-top: 25px;
+      margin-bottom: 15px;
+      background: var(--secondary);
+      display: inline-block;
+      padding: 5px 12px;
+      border: 2px solid var(--border);
+    }
+
+    h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-top: 20px;
+      margin-bottom: 10px;
+      border-bottom: 2px dashed var(--border);
+      padding-bottom: 4px;
+    }
+
+    p {
+      font-size: 14px;
+      color: #333;
+      margin-bottom: 15px;
+    }
+
+    ul {
+      list-style: none;
+      margin-bottom: 20px;
+    }
+
+    li {
+      font-size: 14px;
+      margin-bottom: 8px;
+      padding-left: 20px;
+      position: relative;
+    }
+
+    li::before {
+      content: "■";
+      position: absolute;
+      left: 0;
+      color: var(--accent);
+      font-size: 11px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border: 1.5px solid var(--border);
+      background: #eee;
+      margin-right: 5px;
+      box-shadow: 2px 2px 0 0 #000;
+    }
+
+    .badge.primary { background: var(--primary); }
+    .badge.secondary { background: var(--secondary); }
+    .badge.accent { background: var(--accent); }
+
+    .highlight-box {
+      border: 3px solid var(--border);
+      background: #F9F9FB;
+      padding: 20px;
+      margin: 20px 0;
+      box-shadow: 4px 4px 0px 0px var(--border);
+    }
+
+    .grid-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+    }
+
+    .grid-table th, .grid-table td {
+      border: 2px solid var(--border);
+      padding: 10px;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    .grid-table th {
+      background: #E0E7FF;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .footer {
+      border-top: 2px solid var(--border);
+      padding-top: 15px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      color: #555;
+    }
+
+    /* Print styling rules */
+    @media print {
+      body {
+        background-color: #FFFFFF;
+        padding: 0;
+      }
+      .page {
+        margin: 0;
+        border: none;
+        box-shadow: none;
+        page-break-after: always;
+        break-after: page;
+        min-height: 100%;
+        height: 100vh;
+        padding: 40px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <!-- PAGE 1 -->
+    <div class="page">
+      <div>
+        <div class="page-header">
+          <div class="logo">🧠 DataMind AI</div>
+          <div class="page-number">Page 1</div>
+        </div>
+        
+        <h1>Executive Summary & Core Value Proposition</h1>
+        <p>DataMind AI redefines how developers and businesses train, evaluate, and interpret machine learning models. Traditional AutoML tools rely on expensive cloud clusters, require complex configurations, and present significant data privacy risks. DataMind AI bypasses the server entirely, orchestrating a team of specialized AI agents to run ingestion, cleaning, visualization, dimensionality reduction, and model training sandboxed inside the client's browser using WebAssembly. This creates an AutoML solution with zero cloud hosting expenses and absolute compliance with strict data security requirements.</p>
+
+        <h2>Why Judges Should Vote for DataMind AI:</h2>
+        <ul>
+          <li><strong>Zero-Server Cost Model:</strong> Since all training runs in the browser via Pyodide, cloud compute costs are scaled to zero.</li>
+          <li><strong>Absolute Data Compliance:</strong> User data never leaves the client device. Ideal for clinical, financial, or private user datasets.</li>
+          <li><strong>Multi-Agent Collaboration:</strong> Orchestrates specialized LLM agents (Intake, Architect, Auditor, EDA, Miner, Bracket Builder, Storyteller) to drive the pipeline.</li>
+          <li><strong>Double API Failover Router:</strong> Features Genkit Gemini routing with automatic failover to Groq (Llama-3 70B), ensuring high availability during heavy load.</li>
+        </ul>
+
+        <table class="grid-table">
+          <thead>
+            <tr>
+              <th>Platform Block</th>
+              <th>Technology Stack</th>
+              <th>Hackathon Innovation Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Edge WASM Sandbox</strong></td>
+              <td>Pyodide WebAssembly, Web Workers</td>
+              <td>Trains scikit-learn & XGBoost in browser without lag</td>
+            </tr>
+            <tr>
+              <td><strong>Robust AI Router</strong></td>
+              <td>Genkit, Gemini API, Groq Fallback</td>
+              <td>100% platform availability via transparent failover</td>
+            </tr>
+            <tr>
+              <td><strong>Dimensionality Mining</strong></td>
+              <td>PCA SVD, K-Means Clustering</td>
+              <td>Unsupervised cluster identification running client-side</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="footer">
+        <span>Hackathon Submission: DataMind AI</span>
+        <span>Executive Summary & Value Prop</span>
+      </div>
+    </div>
+
+    <!-- PAGE 2 -->
+    <div class="page">
+      <div>
+        <div class="page-header">
+          <div class="logo">🧠 DataMind AI</div>
+          <div class="page-number">Page 2</div>
+        </div>
+        
+        <h1>Phase 1 & 2: Data Intake, Auditing, and Intelligent Profiling</h1>
+        <p>DataMind AI starts with a structured multi-agent collaboration to profile and clean raw files prior to model building:</p>
+
+        <h2>1. Ingestion & Delimiter Detection (Data Intake Agent)</h2>
+        <p>Accepts standard CSV/TSV formats up to 50MB. The agent scans the character stream to auto-detect delimiters and verify encoding structures, building an interactive schema profile (the Data Identity Card).</p>
+
+        <h2>2. Business Goal Alignment (Task Architect Agent)</h2>
+        <p>Uses LLM models to read data attributes and suggest exactly 3 relevant business objectives (e.g. customer attrition risk, pricing forecasts), mapping metrics (Accuracy, F1, R², RMSE) and target columns automatically.</p>
+
+        <h2>3. Cleaners & Dynamic Auditing (Auditor Agent)</h2>
+        <p>Scans for sparsity, duplicate columns, and constant features. It automatically performs statistical imputations (Mean/Median for numerical, Mode for categorical) to resolve missing values.</p>
+
+        <h2>4. Exploratory Data Profiler (EDA Analyzer)</h2>
+        <p>Computes statistical descriptors (variance, quartiles) and renders interactive histograms, box plots, and Spearman/Pearson correlation heatmaps to profile feature distribution.</p>
+      </div>
+
+      <div class="footer">
+        <span>Hackathon Submission: DataMind AI</span>
+        <span>Intake, Audit & Profiling</span>
+      </div>
+    </div>
+
+    <!-- PAGE 3 -->
+    <div class="page">
+      <div>
+        <div class="page-header">
+          <div class="logo">🧠 DataMind AI</div>
+          <div class="page-number">Page 3</div>
+        </div>
+        
+        <h1>Phase 3 & 4: Unsupervised Spatial Mining & Custom Bracket Builder</h1>
+        <p>Before executing competitive tournaments, the platform isolates hidden groupings and prepares candidate lists:</p>
+
+        <h2>1. Unsupervised Cluster Analysis (Data Mining Engine)</h2>
+        <p>To help users visualize high-dimensional data, the platform uses two unsupervised algorithms running locally:<br>
+        • <strong>K-Means Clustering:</strong> Centers and groups rows using Euclidean distance. Optimal cluster groupings are calculated dynamically.<br>
+        • <strong>PCA (Principal Component Analysis):</strong> Solves Singular Value Decomposition (SVD) on numeric variables, projecting features onto a 2D scatter plot (PC1 vs PC2) representing the highest variance, allowing users to visually isolate clusters in real-time.</p>
+
+        <h2>2. Advanced Variable Transform (Feature Extraction Agent)</h2>
+        <p>Drops collinear features, applies one-hot encoding (get_dummies), and target-encodes text categories. For sequential time-series tasks, it constructs temporal lag features (lag_1, lag_2) to convert raw tables into history-based forecast sequences.</p>
+
+        <h2>3. Curation of Model Lineups (Bracket Builder)</h2>
+        <p>Displays a catalog of baseline algorithms matching the task type (e.g. XGBoost, SVM, KNN, Ridge Regression). Users can select entries, add custom scripts, or query Gemini/Groq to suggest a highly optimized, diverse candidate lineup.</p>
+      </div>
+
+      <div class="footer">
+        <span>Hackathon Submission: DataMind AI</span>
+        <span>Mining & Bracket setup</span>
+      </div>
+    </div>
+
+    <!-- PAGE 4 -->
+    <div class="page">
+      <div>
+        <div class="page-header">
+          <div class="logo">🧠 DataMind AI</div>
+          <div class="page-number">Page 4</div>
+        </div>
+        
+        <h1>Phase 5: Pyodide WebAssembly Sandbox Battle Arena</h1>
+        <p>The core differentiator of DataMind AI is the client-side training environment powered by WebAssembly.</p>
+
+        <h2>WebAssembly Sandbox Orchestration (Tournament Director)</h2>
+        <p>The Tournament Director orchestrates the sandboxed execution lifecycle inside a background Web Worker:</p>
+
+        <div class="highlight-box">
+          <ul>
+            <li><strong>Python Pipeline Generation:</strong> Queries the active AI (Gemini or Groq fallback) to write customized training scripts. If offline, the platform falls back to pre-compiled local templates.</li>
+            <li><strong>Pyodide VM Setup:</strong> Initializes a Pyodide runtime inside a background Web Worker, importing scientific packages (pandas, numpy, scikit-learn, xgboost).</li>
+            <li><strong>MEMFS Data Mount:</strong> Mounts the dataset arrays directly into Pyodide's virtual RAM filesystem as isolated CSV files.</li>
+            <li><strong>Split Configurations:</strong> Enforces 80/20 train-test partitions. For time-series tasks, it uses chronological splits (no shuffle) to protect against future-data leakage.</li>
+            <li><strong>Sandboxed Execution:</strong> Executes the training loop, capturing standard output logs and isolating performance scores. Because training runs on the client device, data remains private, and server execution costs are zero.</li>
+          </ul>
+        </div>
+
+        <table class="grid-table">
+          <thead>
+            <tr>
+              <th>System Block</th>
+              <th>Technology Integration</th>
+              <th>Judges Evaluation Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>WASM Runtime</strong></td>
+              <td>Pyodide (WebAssembly), Web Workers</td>
+              <td>Keeps interface active and responsive during training</td>
+            </tr>
+            <tr>
+              <td><strong>AI Router</strong></td>
+              <td>Genkit, Gemini API, Groq REST failover</td>
+              <td>Guarantees uptime and high availability</td>
+            </tr>
+            <tr>
+              <td><strong>Data Leakage Protect</strong></td>
+              <td>Chronological index partitions</td>
+              <td>Enforces rigorous temporal validation for forecasts</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="footer">
+        <span>Hackathon Submission: DataMind AI</span>
+        <span>Pyodide WASM Battles</span>
+      </div>
+    </div>
+
+    <!-- PAGE 5 -->
+    <div class="page">
+      <div>
+        <div class="page-header">
+          <div class="logo">🧠 DataMind AI</div>
+          <div class="page-number">Page 5</div>
+        </div>
+        
+        <h1>Expected Output: Standings, Explanations, & DevOps Bundles</h1>
+        <p>DataMind AI delivers a complete, production-ready analytical suite containing metrics, code, and insights:</p>
+
+        <h2>1. Champion Selection & Standings Leaderboard</h2>
+        <p>Isolates the winning algorithm based on the highest performance score in the arena, returning comparative standings showing Accuracy, F1, R², RMSE, and Training Latency.</p>
+
+        <h2>2. Explanations & Analytical Narratives</h2>
+        <ul>
+          <li><strong>AI Insight Storyteller:</strong> Generates plain-english business summaries explaining feature impact and dataset behaviors.</li>
+          <li><strong>Failure Mode Doctor:</strong> Flags poor performance and provides clear steps to optimize columns or adjust hyperparameters.</li>
+          <li><strong>What-If Simulator:</strong> An interactive simulation module letting users modify feature variables to estimate real-time target adjustments.</li>
+        </ul>
+
+        <h2>3. DevOps Deployable Bundle</h2>
+        <p>Generates clean, production-ready Python source code containing the raw pandas steps, encoders, and hyperparameter initializations necessary to reproduce the winning model's training pipeline locally.</p>
+
+        <table class="grid-table">
+          <thead>
+            <tr>
+              <th>Deliverable</th>
+              <th>Format</th>
+              <th>Business Impact</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Winner Model Pipeline</strong></td>
+              <td>Downloadable Python script (.py)</td>
+              <td>Accelerates transition from prototype to server deployment</td>
+            </tr>
+            <tr>
+              <td><strong>AI Narratives</strong></td>
+              <td>Markdown descriptions & stories</td>
+              <td>Explains complex ML models in simple business terms</td>
+            </tr>
+            <tr>
+              <td><strong>Failure Diagnosis</strong></td>
+              <td>Structured checklist recommendations</td>
+              <td>Guides non-technical users on model tuning</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="footer">
+        <span>Hackathon Submission: DataMind AI</span>
+        <span>Expected Output & DevOps</span>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>
